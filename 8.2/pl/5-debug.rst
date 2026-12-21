@@ -32,6 +32,8 @@ W przypadku pojawienia się problemu z kodem zobaczysz stronę z wyjątkiem, tak
     :align: center
     :figclass: with-browser
 
+Strona skupia się na Twoim własnym kodzie: ślad stosu ukrywa ramki pakietów zewnętrznych, dopóki o nie nie poprosisz. A gdy potrzebujesz pomocy, przycisk "Copy as text" kopiuje błąd, jego ślad stosu i logi, gotowe do wklejenia w zgłoszeniu błędu lub w rozmowie z asystentem AI.
+
 Poświęć trochę czasu na poznanie informacji zawartych w profilerze Symfony klikając na niego.
 
 .. index::
@@ -125,6 +127,18 @@ W środowisku deweloperskim, kiedy wyjątek zostaje rzucony, Symfony wyświetla 
     +xdebug.file_link_format=vscode://file/%f:%l
 
 Odnośniki do plików nie są ograniczone tylko do wyjątków. Dla przykładu, kontroler w pasku narzędzi do debugowania staje się klikalny po odpowiednim skonfigurowaniu IDE.
+
+Twoje IDE może również pomóc przy plikach konfiguracyjnych. Każdy plik w katalogu ``config/packages/`` zaczyna się od komentarza, który wskazuje na ``config/schema.json``, schemat JSON generowany przez Symfony na podstawie wszystkich zainstalowanych pakietów:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+Po zainstalowaniu rozszerzenia YAML Visual Studio Code odczytuje ten schemat, aby automatycznie uzupełniać nazwy opcji, wyświetlać ich dokumentację i oznaczać nieprawidłowe wartości.
 
 Debugowanie w środowisku produkcyjnym
 --------------------------------------
