@@ -32,7 +32,9 @@ Symfony Debugging Tools について
     :align: center
     :figclass: with-browser
 
-いくつかクリックして、Symfony profiler でどんな情報にアクセスができるか試してくてください。
+このページは、自分のコードに焦点を当てています: スタックトレースは、表示を求めるまでサードパーティのパッケージのフレームを隠します。また、助けが必要なときは、 "Copy as text" ボタンでエラー、スタックトレース、ログをコピーできます。そのままバグレポートや AI アシスタントとの会話に貼り付けられます。
+
+いくつかクリックして、Symfony profiler でどんな情報にアクセスができるか試してください。
 
 .. index::
     single: Symfony CLI;server:log
@@ -125,6 +127,18 @@ IDE の設定
     +xdebug.file_link_format=vscode://file/%f:%l
 
 ファイルへのリンクは例外だけではありません。例えば、IDE に設定すれば、デバッグの際のコントローラも開くことができます。
+
+IDE は設定ファイルの編集も手助けしてくれます。 ``config/packages/`` 配下の各ファイルは、 ``config/schema.json`` を指すコメントで始まります。これは、インストールされているすべてのパッケージから Symfony が生成する JSON スキーマです:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+YAML 拡張機能をインストールすると、 Visual Studio Code はこのスキーマを読み込んで、オプション名を補完し、そのドキュメントを表示し、不正な値を指摘してくれます。
 
 本番のデバッグ
 ---------------------

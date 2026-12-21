@@ -16,10 +16,29 @@
 
 コメントに ``submitted``, ``spam``, ``published`` という ``state`` を追加する必要があります。
 
-``Comment`` クラスに ``state`` プロパティを追加しましょう:
+.. index::
+    single: Enum
+
+コメントは、これらの状態のいずれか 1 つにしかなれません。このような決まった値のリストを表現するには、 PHP の *enum* が最適です:
+
+.. code-block:: php
+    :caption: src/Enum/CommentState.php
+
+    namespace App\Enum;
+
+    enum CommentState: string
+    {
+        case Submitted = 'submitted';
+        case Spam = 'spam';
+        case Published = 'published';
+    }
+
+この enum は文字列で *バックアップ* (backed) されています: 各ケースは、データベースに保存される値を持っています。
+
+``Comment`` クラスに ``state`` プロパティを追加しましょう。 ``enum`` 型を選択して、新しい enum クラスを使用してください:
 
 .. code-block:: terminal
-    :class: answers(state||string||255||no)
+    :class: answers(state||enum||App\\Enum\\CommentState||no||no)
 
     $ symfony console make:entity Comment
 
@@ -33,14 +52,14 @@
 
     --- i/src/Entity/Comment.php
     +++ w/src/Entity/Comment.php
-    @@ -39,8 +39,8 @@ class Comment
+    @@ -40,8 +40,8 @@ class Comment
          #[ORM\Column(length: 255, nullable: true)]
          private ?string $photoFilename = null;
 
-    -    #[ORM\Column(length: 255)]
-    -    private ?string $state = null;
-    +    #[ORM\Column(length: 255, options: ['default' => 'submitted'])]
-    +    private ?string $state = 'submitted';
+    -    #[ORM\Column(enumType: CommentState::class)]
+    -    private ?CommentState $state = null;
+    +    #[ORM\Column(enumType: CommentState::class, options: ['default' => CommentState::Submitted->value])]
+    +    private ?CommentState $state = CommentState::Submitted;
 
          public function getId(): ?int
          {
@@ -59,8 +78,8 @@
 .. code-block:: diff
     :caption: patch_file
 
-    --- i/migrations/Version00000000000000.php
-    +++ w/migrations/Version00000000000000.php
+    --- i/src/Migrations/Version00000000000000.php
+    +++ w/src/Migrations/Version00000000000000.php
     @@ -21,6 +21,7 @@ final class Version00000000000000 extends AbstractMigration
          {
              // this up() migration is auto-generated, please modify it to your needs
@@ -87,29 +106,45 @@
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -24,7 +24,9 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -4,6 +4,7 @@ namespace App\Repository;
+
+     use App\Entity\Comment;
+     use App\Entity\Conference;
+    +use App\Enum\CommentState;
+     use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+     use Doctrine\Persistence\ManagerRegistry;
+     use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -24,7 +25,9 @@ class CommentRepository extends ServiceEntityRepository
          {
              $query = $this->createQueryBuilder('c')
                  ->andWhere('c.conference = :conference')
     +            ->andWhere('c.state = :state')
                  ->setParameter('conference', $conference)
-    +            ->setParameter('state', 'published')
+    +            ->setParameter('state', CommentState::Published)
                  ->orderBy('c.createdAt', 'DESC')
                  ->setMaxResults(self::COMMENTS_PER_PAGE)
                  ->setFirstResult($offset)
 
-EasyAdmin の設定を変更してコメントの状態(state)を見ることができるようにしましょう。
+EasyAdmin の設定を変更してコメントの状態(state)を見ることができるようにしましょう。選択肢(choice)フィールドは、 enum のケースを自動的に一覧表示します:
 
 .. code-block:: diff
     :caption: patch_file
 
     --- i/src/Controller/Admin/CommentCrudController.php
     +++ w/src/Controller/Admin/CommentCrudController.php
-    @@ -53,6 +53,7 @@ class CommentCrudController extends AbstractCrudController
+    @@ -7,6 +7,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+     use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+     use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+    +use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
+    @@ -53,6 +54,7 @@ class CommentCrudController extends AbstractCrudController
                  ->setLabel('Photo')
                  ->onlyOnIndex()
              ;
-    +        yield TextField::new('state');
+    +        yield ChoiceField::new('state');
 
              $createdAt = DateTimeField::new('createdAt')->setFormTypeOptions([
                  'years' => range(date('Y'), date('Y') + 5),
@@ -121,11 +156,19 @@ EasyAdmin の設定を変更してコメントの状態(state)を見ることが
 
     --- i/src/Factory/CommentFactory.php
     +++ w/src/Factory/CommentFactory.php
-    @@ -38,6 +38,7 @@ final class CommentFactory extends PersistentObjectFactory
+    @@ -3,6 +3,7 @@
+     namespace App\Factory;
+
+     use App\Entity\Comment;
+    +use App\Enum\CommentState;
+     use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+
+     /**
+    @@ -38,6 +39,7 @@ final class CommentFactory extends PersistentObjectFactory
                  'conference' => ConferenceFactory::new(),
                  'createdAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
                  'email' => self::faker()->email(),
-    +            'state' => 'published',
+    +            'state' => CommentState::Published,
                  'text' => self::faker()->text(),
              ];
          }
@@ -141,8 +184,11 @@ EasyAdmin の設定を変更してコメントの状態(state)を見ることが
 
     --- i/tests/Controller/ConferenceControllerTest.php
     +++ w/tests/Controller/ConferenceControllerTest.php
-    @@ -4,6 +4,8 @@ namespace App\Tests\Controller;
+    @@ -2,8 +2,11 @@
 
+     namespace App\Tests\Controller;
+
+    +use App\Enum\CommentState;
      use App\Factory\CommentFactory;
      use App\Factory\ConferenceFactory;
     +use App\Repository\CommentRepository;
@@ -150,7 +196,7 @@ EasyAdmin の設定を変更してコメントの状態(state)を見ることが
      use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
      use Zenstruck\Foundry\Test\Factories;
      use Zenstruck\Foundry\Test\ResetDatabase;
-    @@ -33,10 +35,16 @@ class ConferenceControllerTest extends WebTestCase
+    @@ -33,10 +36,16 @@ class ConferenceControllerTest extends WebTestCase
              $client->submitForm('Submit', [
                  'comment[author]' => 'Fabien',
                  'comment[text]' => 'Some feedback from an automated functional test',
@@ -162,7 +208,7 @@ EasyAdmin の設定を変更してコメントの状態(state)を見ることが
     +
     +        // simulate comment validation
     +        $comment = self::getContainer()->get(CommentRepository::class)->findOneByEmail($email);
-    +        $comment->setState('published');
+    +        $comment->setState(CommentState::Published);
     +        self::getContainer()->get(EntityManagerInterface::class)->flush();
     +
              $client->followRedirect();
@@ -230,6 +276,7 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
 
     namespace App\MessageHandler;
 
+    use App\Enum\CommentState;
     use App\Message\CommentMessage;
     use App\Repository\CommentRepository;
     use App\SpamChecker;
@@ -254,9 +301,9 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
             }
 
             if (2 === $this->spamChecker->getSpamScore($comment, $message->getContext())) {
-                $comment->setState('spam');
+                $comment->setState(CommentState::Spam);
             } else {
-                $comment->setState('published');
+                $comment->setState(CommentState::Published);
             }
 
             $this->entityManager->flush();
@@ -272,7 +319,7 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
 
     --- i/src/Controller/ConferenceController.php
     +++ w/src/Controller/ConferenceController.php
-    @@ -5,22 +5,24 @@ namespace App\Controller;
+    @@ -5,9 +5,9 @@ namespace App\Controller;
      use App\Entity\Comment;
      use App\Entity\Conference;
      use App\Form\CommentType;
@@ -283,14 +330,15 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
      use Doctrine\ORM\EntityManagerInterface;
      use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
      use Symfony\Component\DependencyInjection\Attribute\Autowire;
-     use Symfony\Component\HttpFoundation\Request;
+    @@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
      use Symfony\Component\HttpFoundation\Response;
      use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
      use Symfony\Component\HttpKernel\Attribute\RateLimit;
     +use Symfony\Component\Messenger\MessageBusInterface;
+     use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
      use Symfony\Component\Routing\Attribute\Route;
 
-     final class ConferenceController extends AbstractController
+    @@ -23,6 +24,7 @@ final class ConferenceController extends AbstractController
      {
          public function __construct(
              private EntityManagerInterface $entityManager,
@@ -298,16 +346,15 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
          ) {
          }
 
-    @@ -35,8 +37,7 @@ final class ConferenceController extends AbstractController
+    @@ -40,7 +42,6 @@ final class ConferenceController extends AbstractController
              Request $request,
              Conference $conference,
              CommentRepository $commentRepository,
     -        SpamChecker $spamChecker,
              #[Autowire('%photo_dir%')] string $photoDir,
              #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
-         ): Response {
-             $comment = new Comment();
-    @@ -50,6 +51,7 @@ final class ConferenceController extends AbstractController
+             ?RateLimitExceededException $rateLimitExceeded = null,
+    @@ -59,6 +60,7 @@ final class ConferenceController extends AbstractController
                  }
 
                  $this->entityManager->persist($comment);
@@ -315,7 +362,7 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
 
                  $context = [
                      'user_ip' => $request->getClientIp(),
-    @@ -57,11 +59,7 @@ final class ConferenceController extends AbstractController
+    @@ -66,11 +68,7 @@ final class ConferenceController extends AbstractController
                      'referrer' => $request->headers->get('referer'),
                      'permalink' => $request->getUri(),
                  ];
@@ -343,23 +390,80 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
 
     --- i/config/packages/messenger.yaml
     +++ w/config/packages/messenger.yaml
-    @@ -26,4 +26,4 @@ framework:
-                 Symfony\Component\Notifier\Message\SmsMessage: async
+    @@ -16,4 +16,4 @@ messenger:
+             Symfony\Component\Notifier\Message\SmsMessage: async
 
-                 # Route your messages to the transports
-    -            # 'App\Message\YourMessage': async
-    +            App\Message\CommentMessage: async
+             # Route your messages to the transports
+    -        # 'App\Message\YourMessage': async
+    +        App\Message\CommentMessage: async
 
 この設定では、バスに ``App\Message\CommentMessage`` のインスタンスを ``非同期`` にキューへ送るようにしています。 非同期キューは環境変数 ``MESSENGER_TRANSPORT_DSN`` によって定義されており、 ``.env`` でDoctrineを指すように設定されています。つまり、メッセージのキューとして、PostgreSQLを利用しています。
 
 .. tip::
 
     舞台裏では、SymfonyはPostgreSQLに組み込みの、高速で、スケーラブルで、トランザクションできる pub/sub システム(``LISTEN``/``NOTIFY``)を利用しています。メッセージの保存先としてPostgreSQLの代わりにRabbitMQを使いたい場合は、RabbitMQの章を読んでみてください。
+.. index::
+    single: Test;Messenger
+
+機能テストでは、メッセージをデータベースに保存する必要はありません。代わりに、 ``test`` 環境ではインメモリのトランスポートを使用しましょう:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/config/packages/messenger.yaml
+    +++ w/config/packages/messenger.yaml
+    @@ -17,3 +17,8 @@ messenger:
+
+             # Route your messages to the transports
+             App\Message\CommentMessage: async
+    +
+    +when@test:
+    +    messenger:
+    +        transports:
+    +            async: 'in-memory://'
+
+インメモリのトランスポートに送られたメッセージは、テストから調べることができます。コメントを投稿すると ``async`` トランスポートにメッセージが送られることを確認しましょう:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/tests/Controller/ConferenceControllerTest.php
+    +++ w/tests/Controller/ConferenceControllerTest.php
+    @@ -5,6 +5,7 @@ namespace App\Tests\Controller;
+     use App\Enum\CommentState;
+     use App\Factory\CommentFactory;
+     use App\Factory\ConferenceFactory;
+    +use App\Message\CommentMessage;
+     use App\Repository\CommentRepository;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+    @@ -40,6 +41,7 @@ class ConferenceControllerTest extends WebTestCase
+                 'comment[photo]' => dirname(__DIR__, 2).'/public/images/under-construction.gif',
+             ]);
+             $this->assertResponseRedirects();
+    +        $this->assertQueuedMessageCount(1, 'async', CommentMessage::class);
+
+             // simulate comment validation
+             $comment = self::getContainer()->get(CommentRepository::class)->findOneByEmail($email);
+
+テストからは ``consumeQueuedMessages('async')`` を呼び出して、キューに入ったメッセージを処理することもできます。これは本物のワーカーを実行するので、ハンドラーが失敗するとテストも失敗します。
 
 メッセージを取得実行する
 ------------------------------------
 
-新しくコメントを投稿しても、スパムチェッカーは呼ばれなくなりました。 ``getSpamScore()`` メソッドで ``error_log()`` 関数を追加して確認してみてください。代わりにキューにメッセージが入るようになったので、他のプロセスから取得され実行される準備ができました。
+新しくコメントを投稿しても、スパムチェッカーは呼ばれなくなりました。代わりにキューにメッセージが入るようになったので、他のプロセスから取得され実行される準備ができました。
+
+.. index::
+    single: Command;messenger:show
+
+``async`` トランスポートの保留中のメッセージを一覧表示して確認しましょう:
+
+.. code-block:: terminal
+    :class: ignore
+
+    $ symfony console messenger:show async
+
+メッセージの詳細を見るには、 2 番目の引数にメッセージの ID を渡してください。
 
 .. index::
     single: Command;messenger:consume
@@ -388,7 +492,7 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
     11:30:20 INFO      [messenger] Message App\Message\CommentMessage handled by App\MessageHandler\CommentMessageHandler::__invoke ["message" => App\Message\CommentMessage^ { …},"class" => "App\Message\CommentMessage","handler" => "App\MessageHandler\CommentMessageHandler::__invoke"]
     11:30:20 INFO      [messenger] App\Message\CommentMessage was handled successfully (acknowledging to transport). ["message" => App\Message\CommentMessage^ { …},"class" => "App\Message\CommentMessage"]
 
-メッセージ取得実行の処理がログに書かれますが、 ``--vv`` フラグを渡すことでコンソールに即時的なフィードバックを得ることができます。さらに、OpenAI API の呼び出しを探すこともできます。
+メッセージ取得実行の処理がログに書かれますが、 ``-vv`` フラグを渡すことでコンソールに即時的なフィードバックを得ることができます。さらに、OpenAI API の呼び出しを探すこともできます。
 
 メッセージの取得実行は、``Ctrl+C`` でストップします。
 
@@ -397,23 +501,36 @@ Symfony で非同期処理を管理するために、メッセンジャーコン
 
 コメントを投稿した際に、毎回メッセージ取得の起動と停止を行うのではなく、ターミナルのウィンドウやタブを開くことなく、継続的に実行するようにしましょう。
 
-Symfony CLI は、 ``run`` コマンドに ``-d`` フラグを付けることでデーモンとすることができ、こういったバックグラウンドで実行するコマンドを管理することができます。
+Symfony CLI は、 *ワーカー* と呼ばれるこういったバックグラウンドのプロセスを、ローカル Web サーバーと一緒に管理することができます。ワーカーはプロジェクトのルートにある ``.symfony.local.yaml`` ファイルで宣言します。このファイルにはすでに ``async`` トランスポート用のワーカーが含まれているので、コメントを外してください:
 
 .. index::
     single: Command;messenger:consume
-    single: Symfony CLI;run -d --watch
+    single: Symfony CLI;Workers
 
-メッセージ取得実行をもう一度走らせてください。今度はバックグラウンドで送信しましょう:
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -7,6 +7,6 @@ http:
+     # Processes that automatically run with the server (https://symfony.com/doc/current/setup/symfony_cli.html#configuring-workers)
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+    -    #messenger_consume_async:
+    -    #    cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    -    #    watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+    +    messenger_consume_async:
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+``watch`` オプションを付けることで、``config/``, ``src/``, ``templates/``, ``vendor/`` ディレクトリ内のファイルシステムに変更があった際に、 Symfony CLI にコマンドをリスタートさせることができます。
+
+Web サーバーを再起動して、ワーカーも一緒に起動しましょう:
 
 .. code-block:: terminal
 
-    $ symfony run -d --watch=config,src,templates,vendor/composer/installed.json symfony console messenger:consume async -vv
-
-``--watch`` オプションを付けることで、``config/``, ``src/``, ``templates/``, ``vendor/`` ディレクトリ内のファイルシステムに変更があった際に、Symfony にコマンドをリスタートさせることができます。
-
-.. note::
-
-    ``server:log`` でメッセージを重複させたくない際は、``--vv`` オプションは使用しないでください（ログされたメッセージとコンソールのメッセージ）。
+    $ symfony server:stop
+    $ symfony server:start -d
 
 メモリ制限やバグなどでメッセージの取得実行が停止した際は、自動的に再起動します。また、メッセージの取得実行の失敗が暴走した際は、 Symfony CLI は処理を停止します。
 
@@ -438,15 +555,13 @@ Symfony CLI は、 ``run`` コマンドに ``-d`` フラグを付けることで
 
     $ symfony server:status
 
-    Web server listening on https://127.0.0.1:8000
-      Command symfony console messenger:consume async running with PID 15774 (watching config/, src/, templates/)
+    Local Web Server
+        Listening on https://127.0.0.1:8000
 
-ワーカーを停止するには、Webサーバーを止めるか、``server:status`` コマンドで得られる PID をキルしてください:
+    Workers
+        PID 15774: symfony console messenger:consume async (watching config/, src/, templates/, vendor/composer/installed.json)
 
-.. code-block:: terminal
-    :class: ignore
-
-    $ kill 15774
+ワーカーは Web サーバーと一緒に停止します。
 
 メッセージの失敗をリトライする
 ---------------------------------------------
@@ -457,31 +572,25 @@ Symfony CLI は、 ``run`` コマンドに ``-d`` フラグを付けることで
 
 .. code-block:: yaml
     :caption: config/packages/messenger.yaml
-    :emphasize-lines: 3,12-15
+    :emphasize-lines: 2,7-9
     :class: ignore
 
-    framework:
-        messenger:
-            failure_transport: failed
+    messenger:
+        failure_transport: failed
 
-            transports:
-                # https://symfony.com/doc/current/messenger.html#transport-configuration
-                async:
-                    dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                    options:
-                        use_notify: true
-                        check_delayed_interval: 1000
-                    retry_strategy:
-                        max_retries: 3
-                        multiplier: 2
-                failed: 'doctrine://default?queue_name=failed'
-                # sync: 'sync://'
+        transports:
+            # https://symfony.com/doc/current/messenger.html#transport-configuration
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            failed:
+                dsn: 'doctrine://default?queue_name=failed'
+                sign: true
+            # sync: 'sync://'
 
 .. index::
     single: Command;messenger:failed:show
     single: Command;messenger:failed:retry
 
-メッセージのハンドリングに問題が起きた際に、メッセージの取得実行は諦めるまでに3回リトライをします。ただし、メッセージを廃棄するのではなく、恒久的に ``failed`` キューに保存します。failedキューは通常のキューとは別のデータベーステーブルを利用します。
+メッセージのハンドリングに問題が起きた際に、メッセージの取得実行は諦めるまでに3回リトライをします（デフォルトのリトライ戦略です）。ただし、メッセージを廃棄するのではなく、恒久的に ``failed`` キューに保存します。 ``sign`` オプションを付けると Messenger はこれらのメッセージに署名するので、データベースで待機している間に改ざんされたメッセージは拒否されます。
 
 失敗したメッセージを調べ、再実行するには次のコマンドを使用します:
 
@@ -514,6 +623,10 @@ PostgreSQL からメッセージ取得実行をするには、 ``messenger:consu
 
 Symfony CLI のように、Upsun マネージャーはログをリスタートします。
 
+.. tip::
+
+    コメントのスパムチェックは、ほとんどの時間を AI モデルの回答待ちに費やします。 1 つのワーカーで複数のメッセージを同時に処理するには、 ``amphp/parallel`` パッケージをインストールして、 ``messenger:consume`` コマンドに ``--concurrency=4`` オプションを追加してください。
+
 .. index::
     single: Symfony CLI;cloud:log
 
@@ -522,7 +635,7 @@ Symfony CLI のように、Upsun マネージャーはログをリスタート�
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony cloud:log --worker=messages all
+    $ symfony cloud:log --worker=messenger all
 
 .. sidebar:: より深く学ぶために
 

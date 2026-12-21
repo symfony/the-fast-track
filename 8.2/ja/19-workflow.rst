@@ -24,53 +24,74 @@
 ワークフローを記述する
 ---------------------------------
 
-コメントワークフローは、``config/packages/workflow.yaml``  ファイルに記述されます:
+.. index::
+    single: Attributes;AsWorkflow
+    single: Attributes;Transition
 
-.. code-block:: yaml
-    :caption: config/packages/workflow.yaml
-    :emphasize-lines: 3,4,9,11
+まず、新しい状態を enum に追加します:
 
-    framework:
-        workflows:
-            comment:
-                type: state_machine
-                audit_trail:
-                    enabled: "%kernel.debug%"
-                marking_store:
-                    type: 'method'
-                    property: 'state'
-                supports:
-                    - App\Entity\Comment
-                initial_marking: submitted
-                places:
-                    - submitted
-                    - ham
-                    - potential_spam
-                    - spam
-                    - rejected
-                    - published
-                transitions:
-                    accept:
-                        from: submitted
-                        to:   ham
-                    might_be_spam:
-                        from: submitted
-                        to:   potential_spam
-                    reject_spam:
-                        from: submitted
-                        to:   spam
-                    publish:
-                        from: potential_spam
-                        to:   published
-                    reject:
-                        from: potential_spam
-                        to:   rejected
-                    publish_ham:
-                        from: ham
-                        to:   published
-                    reject_ham:
-                        from: ham
-                        to:   rejected
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Enum/CommentState.php
+    +++ w/src/Enum/CommentState.php
+    @@ -5,6 +5,9 @@ namespace App\Enum;
+     enum CommentState: string
+     {
+         case Submitted = 'submitted';
+    +    case Ham = 'ham';
+    +    case PotentialSpam = 'potential_spam';
+         case Spam = 'spam';
+    +    case Rejected = 'rejected';
+         case Published = 'published';
+     }
+
+次に、コメントワークフローを、それを使用するコードのそばに PHP クラスとして記述します:
+
+.. code-block:: php
+    :caption: src/Workflow/CommentWorkflow.php
+    :emphasize-lines: 9,14,15
+
+    namespace App\Workflow;
+
+    use App\Entity\Comment;
+    use App\Enum\CommentState;
+    use Symfony\Component\Workflow\Attribute\AsWorkflow;
+    use Symfony\Component\Workflow\Attribute\Transition;
+    use Symfony\Component\Workflow\WorkflowTrait;
+
+    #[AsWorkflow(supports: Comment::class, markingProperty: 'state', places: CommentState::class, auditTrail: true)]
+    class CommentWorkflow
+    {
+        use WorkflowTrait;
+
+        #[Transition(from: CommentState::Submitted, to: CommentState::Ham)]
+        public const ACCEPT = 'accept';
+
+        #[Transition(from: CommentState::Submitted, to: CommentState::PotentialSpam)]
+        public const MIGHT_BE_SPAM = 'might_be_spam';
+
+        #[Transition(from: CommentState::Submitted, to: CommentState::Spam)]
+        public const REJECT_SPAM = 'reject_spam';
+
+        #[Transition(from: CommentState::PotentialSpam, to: CommentState::Published)]
+        public const PUBLISH = 'publish';
+
+        #[Transition(from: CommentState::PotentialSpam, to: CommentState::Rejected)]
+        public const REJECT = 'reject';
+
+        #[Transition(from: CommentState::Ham, to: CommentState::Published)]
+        public const PUBLISH_HAM = 'publish_ham';
+
+        #[Transition(from: CommentState::Ham, to: CommentState::Rejected)]
+        public const REJECT_HAM = 'reject_ham';
+    }
+
+``#[AsWorkflow]`` アトリビュートは、このクラスを ``comment`` という名前のワークフロー（クラス名から ``Workflow`` サフィックスを除いたもの）にします。これは *ステートマシン* です: コメントは常にちょうど 1 つの場所(place)にあります。 ``Comment`` オブジェクトをサポートし、 ``getState()`` と ``setState()`` メソッドを介して、現在の場所を ``state`` プロパティに保存します。監査証跡(audit trail)はすべての遷移をログに記録します。
+
+各クラス定数は 1 つの遷移(transition)を定義します: 定数の値は遷移の名前で、 ``#[Transition]`` アトリビュートは遷移元と遷移先を示します。 ``places`` 引数は、ワークフローの場所が ``CommentState`` enum のケースであることを示します: Symfony は遷移がそれらだけを使用していることをチェックし、最初のケースである ``Submitted`` が初期の場所になります。
+
+最後に、 ``WorkflowTrait`` によって、 ``can()`` や ``apply()`` のようなワークフローのメソッドがクラス自体で使えるようになります。
 
 .. index::
     single: Command;workflow:dump
@@ -96,43 +117,48 @@
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -6,7 +6,10 @@ use App\Message\CommentMessage;
+    @@ -2,12 +2,14 @@
+
+     namespace App\MessageHandler;
+
+    -use App\Enum\CommentState;
+     use App\Message\CommentMessage;
      use App\Repository\CommentRepository;
      use App\SpamChecker;
+    +use App\Workflow\CommentWorkflow;
      use Doctrine\ORM\EntityManagerInterface;
     +use Psr\Log\LoggerInterface;
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
     +use Symfony\Component\Messenger\MessageBusInterface;
-    +use Symfony\Component\Workflow\WorkflowInterface;
 
      #[AsMessageHandler]
      class CommentMessageHandler
-    @@ -15,6 +18,9 @@ class CommentMessageHandler
+    @@ -16,6 +18,9 @@ class CommentMessageHandler
              private EntityManagerInterface $entityManager,
              private SpamChecker $spamChecker,
              private CommentRepository $commentRepository,
     +        private MessageBusInterface $bus,
-    +        private WorkflowInterface $commentStateMachine,
+    +        private CommentWorkflow $commentWorkflow,
     +        private ?LoggerInterface $logger = null,
          ) {
          }
 
-    @@ -25,12 +31,18 @@ class CommentMessageHandler
+    @@ -26,12 +31,18 @@ class CommentMessageHandler
                  return;
              }
 
     -        if (2 === $this->spamChecker->getSpamScore($comment, $message->getContext())) {
-    -            $comment->setState('spam');
+    -            $comment->setState(CommentState::Spam);
     -        } else {
-    -            $comment->setState('published');
-    +        if ($this->commentStateMachine->can($comment, 'accept')) {
+    -            $comment->setState(CommentState::Published);
+    +        if ($this->commentWorkflow->can($comment, CommentWorkflow::ACCEPT)) {
     +            $score = $this->spamChecker->getSpamScore($comment, $message->getContext());
     +            $transition = match ($score) {
-    +                2 => 'reject_spam',
-    +                1 => 'might_be_spam',
-    +                default => 'accept',
+    +                2 => CommentWorkflow::REJECT_SPAM,
+    +                1 => CommentWorkflow::MIGHT_BE_SPAM,
+    +                default => CommentWorkflow::ACCEPT,
     +            };
-    +            $this->commentStateMachine->apply($comment, $transition);
+    +            $this->commentWorkflow->apply($comment, $transition);
     +            $this->entityManager->flush();
     +            $this->bus->dispatch($message);
     +        } elseif ($this->logger) {
@@ -165,11 +191,11 @@
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
     @@ -41,6 +41,9 @@ class CommentMessageHandler
-                 $this->commentStateMachine->apply($comment, $transition);
+                 $this->commentWorkflow->apply($comment, $transition);
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-    +        } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
-    +            $this->commentStateMachine->apply($comment, $this->commentStateMachine->can($comment, 'publish') ? 'publish' : 'publish_ham');
+    +        } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+    +            $this->commentWorkflow->apply($comment, $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) ? CommentWorkflow::PUBLISH : CommentWorkflow::PUBLISH_HAM);
     +            $this->entityManager->flush();
              } elseif ($this->logger) {
                  $this->logger->debug('Dropping comment message', ['comment' => $comment->getId(), 'state' => $comment->getState()]);
@@ -177,50 +203,37 @@
 
 ``symfony server:log`` を実行し、フロントエンドでコメントが追加し、順々に状態が遷移することを確認してください。
 
-DIコンテナからサービスを検索する
------------------------------------------------
+オートコンフィギュレーションを知る
+----------------------------------------
 
 .. index::
-    single: Command;debug:container
+    single: Autoconfiguration
+    single: Command;debug:autoconfiguration
     single: Container;Debug
     single: Debug;Container
 
-DIを使う際、インターフェースや場合によっては具体的な実装クラスの名前をタイプヒンティングとしてDIコンテナからサービスを取得しますが、インターフェースが複数の実装クラスを持っている場合、Symfonyはどのクラスが必要か推測することができません。その場合は明示する方法が必要です。
+Symfony に ``CommentWorkflow`` のことを一度も伝えていませんが、メッセージハンドラーはコンストラクタでそれを受け取っています。 ``src/`` 配下の他のクラスと同様にこれはサービスであり、コンテナはコンストラクタの引数の型をもとに *オートワイヤリング* (autowire) します。
 
-このような例は、前章で ``WorkflowInterface`` を注入した時に出くわしたばかりです。
+その特別な役割は *オートコンフィギュレーション* (autoconfiguration) によるものです: アトリビュートを追加する（またはインターフェースを実装する）だけで、ある機能のためにサービスを設定できます。 ``#[AsWorkflow]`` はクラスを ``comment`` ワークフローとして登録します。前のステップで ``#[AsMessageHandler]`` がメッセージハンドラーを登録したのと同じです。
 
-一般的な ``WorkflowInterface`` インターフェースをコンストラクタで注入すると、Symfonyはどのようにしてどちらのワークフローの実装を使うかを推測するでしょうか? Symfonyは引数名を基にした規約を利用します: ``$commentStateMachine`` は ``comment`` ワークフロー ( ``state_machine`` 型) の設定を参照します。
-
-もし規約が思い出せない場合は、 ``debug:container`` コマンドを使いましょう。 ``workflow`` を含む全てのサービスを検索します:
+``debug:autoconfiguration`` コマンドは、オートコンフィギュレーションを引き起こすアトリビュートとインターフェースを一覧表示します。引数を渡すと、キーワードに一致するものだけを表示します:
 
 .. code-block:: terminal
-    :emphasize-lines: 12
     :class: ignore
 
-    $ symfony console debug:container workflow
+    $ symfony console debug:autoconfiguration workflow
 
-     Select one of the following services to display its information:
-      [0] console.command.workflow_dump
-      [1] workflow.abstract
-      [2] workflow.marking_store.method
-      [3] workflow.registry
-      [4] workflow.security.expression_language
-      [5] workflow.twig_extension
-      [6] monolog.logger.workflow
-      [7] Symfony\Component\Workflow\Registry
-      [8] Symfony\Component\Workflow\WorkflowInterface $commentStateMachine
-      [9] Psr\Log\LoggerInterface $workflowLogger
-     >
+    Autoconfiguration
+    =================
 
-``8`` , ``Symfony\Component\Workflow\WorkflowInterface $commentStateMachine`` は、 ``$commentStateMachine`` を引数名として使うことに特別な意味があることを伝えています。
+     (only showing rules matching workflow)
 
-.. note::
+     An autoconfigured service is also configured by the following attributes, when they are used on its class or on one of its members.
 
-    前章で見たように ``debug:autowiring`` を使うことができます:
+     Symfony\Component\Workflow\Attribute\AsWorkflow
+       Defines a workflow or a state machine from a class.
 
-    .. code-block:: terminal
-
-        $ symfony console debug:autowiring workflow
+引数なしで実行すると、自分のクラスで使用できるすべてのアトリビュートとインターフェースを知ることができます。
 
 .. sidebar:: より深く学ぶために
 

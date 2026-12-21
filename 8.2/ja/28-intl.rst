@@ -268,15 +268,7 @@ Webサイトを国際化するための最初のステップは、URLを国際�
                              </div>
                          </div>
 
-Twigフィルター ``trans`` は入力値に対する現在のロケールへの翻訳を探します。翻訳が見つからない場合は ``config/packages/translation.yaml`` に設定されている *default locale* で翻訳します。
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+Twigフィルター ``trans`` は入力値に対する現在のロケールへの翻訳を探します。翻訳が見つからない場合は *default locale* （ ``framework`` 設定の ``default_locale`` を変更しない限り ``en`` ）で翻訳します。
 
 Webデバッグツールバーの翻訳 "タブ" が赤くなっていることに注目してください:
 
@@ -297,7 +289,15 @@ Webデバッグツールバーの翻訳 "タブ" が赤くなっていること�
 翻訳を提供する
 ---------------------
 
-``config/packages/translation.yaml`` ですでに見ているかもしれませんが、翻訳データは ``translations/`` 配下に保存されています。これは自動的に作成されます。
+翻訳データは ``translations/`` ルートディレクトリ配下に保存されています。このディレクトリは自動的に作成されており、 ``config/packages/translation.yaml`` で設定されています:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 手動でファイルを更新する代わりに、 ``translation:extract`` コマンドを使用します。
 

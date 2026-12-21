@@ -46,7 +46,7 @@
 .. index::
     single: Command;workflow:dump
 
-新しいワークフロー設定の視覚表現を生成して、ここで行いたいことが記述されていることを検証します:
+新しいワークフロー定義の視覚表現を生成して、ここで行いたいことが記述されていることを検証します:
 
 .. code-block:: terminal
     :class: ignore
