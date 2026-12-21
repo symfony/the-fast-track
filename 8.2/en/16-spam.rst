@@ -66,10 +66,12 @@ Configure a default *agent* on top of it:
          agent:
     +        default:
     +            platform: 'ai.platform.openai'
-    +            model: 'gpt-5-mini'
+    +            model: 'gpt-6-luna'
 
          # see https://symfony.com/doc/current/ai/components/store.html
          store:
+
+Deciding whether a comment is spam is a simple classification task: no need for the most capable (and most expensive) model. ``gpt-6-luna`` is OpenAI's most efficient model for such focused, high-volume tasks.
 
 Using Environment Variables
 ---------------------------

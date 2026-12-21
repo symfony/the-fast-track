@@ -63,7 +63,7 @@ Let's write a first test for when the model cannot be reached:
     +        $comment->setText('Such a nice conference!');
     +
     +        $platform = MockPlatformFactory::createPlatform(fn () => throw new RuntimeException('The model is down.'));
-    +        $checker = new SpamChecker(new Agent($platform, 'gpt-5-mini'));
+    +        $checker = new SpamChecker(new Agent($platform, 'gpt-6-luna'));
     +
     +        $this->assertSame(1, $checker->getSpamScore($comment, []));
          }
@@ -113,7 +113,7 @@ Let's add tests for the happy path:
     +        $comment->setText('Such a nice conference!');
     +
     +        $platform = MockPlatformFactory::createPlatform($answer);
-    +        $checker = new SpamChecker(new Agent($platform, 'gpt-5-mini'));
+    +        $checker = new SpamChecker(new Agent($platform, 'gpt-6-luna'));
     +
     +        $this->assertSame($expectedScore, $checker->getSpamScore($comment, []));
     +    }
