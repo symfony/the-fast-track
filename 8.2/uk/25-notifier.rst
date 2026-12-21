@@ -171,7 +171,7 @@
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-Метод ``getAdminRecipients()`` повертає список адміністраторів-одержувачів, що налаштований в конфігурації сповіщувача; оновіть його зараз, щоб додати власну адресу електронної пошти:
+Сервіс ``AdminRecipientsProviderInterface`` повертає список адміністраторів-одержувачів, що налаштований в конфігурації сповіщувача; оновіть його зараз, щоб додати власну адресу електронної пошти:
 
 .. code-block:: diff
     :caption: patch_file

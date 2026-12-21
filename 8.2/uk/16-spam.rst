@@ -35,27 +35,43 @@ Symfony AI підтримує багатьох постачальників мо
 
     Symfony AI — це молодий набір компонентів, який усе ще є експериментальним: його API можуть розвиватися швидше, ніж решта Symfony.
 
-Рецепт моста OpenAI вже налаштував для нас платформу; він посилається на змінну середовища ``OPENAI_API_KEY`` (і додав для неї порожнє значення за замовчуванням у ``.env``):
+Рецепт бандла створив ``config/packages/ai.yaml``, а рецепт моста OpenAI вже налаштував у ньому для нас платформу; він посилається на змінну середовища ``OPENAI_API_KEY`` (і додав для неї порожнє значення за замовчуванням у ``.env``):
 
 .. code-block:: yaml
-    :caption: config/packages/ai_open_ai_platform.yaml
+    :caption: config/packages/ai.yaml
     :class: ignore
 
     ai:
+        # see https://symfony.com/doc/current/ai/components/platform.html
         platform:
             openai:
                 api_key: '%env(OPENAI_API_KEY)%'
 
+        # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+        agent:
+
+        # see https://symfony.com/doc/current/ai/components/store.html
+        store:
+
 Налаштуйте на її основі *агента* за замовчуванням:
 
-.. code-block:: yaml
-    :caption: config/packages/ai.yaml
+.. code-block:: diff
+    :caption: patch_file
 
-    ai:
-        agent:
-            default:
-                platform: 'ai.platform.openai'
-                model: 'gpt-5-mini'
+    --- i/config/packages/ai.yaml
+    +++ w/config/packages/ai.yaml
+    @@ -6,6 +6,9 @@ ai:
+
+         # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+         agent:
+    +        default:
+    +            platform: 'ai.platform.openai'
+    +            model: 'gpt-6-luna'
+
+         # see https://symfony.com/doc/current/ai/components/store.html
+         store:
+
+Визначення того, чи є коментар спамом, — це просте завдання класифікації: немає потреби в найпотужнішій (і найдорожчій) моделі. ``gpt-6-luna`` — найефективніша модель OpenAI для таких вузьких завдань із великою кількістю запитів.
 
 Використання змінних середовища
 ------------------------------------------------------------
@@ -271,20 +287,13 @@ Symfony AI підтримує багатьох постачальників мо
 .. code-block:: yaml
     :caption: config/packages/rate_limiter.yaml
 
-    framework:
-        rate_limiter:
-            comment_submission:
-                policy: 'fixed_window'
-                limit: 5
-                interval: '1 hour'
+    rate_limiter:
+        comment_submission:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
 
-    when@test:
-        framework:
-            rate_limiter:
-                comment_submission:
-                    limit: 1000
-
-Автоматизовані тести легітимно надсилають багато коментарів за короткий проміжок часу, тож ліміт підвищено для середовища ``test``.
+Автоматизовані тести теж надсилають коментарі, але їм не потрібен вищий ліміт: Symfony скидає обмежувачі після кожного тесту.
 
 Застосуйте обмежувач до надсилання коментарів за допомогою атрибута ``#[RateLimit]``; за замовчуванням він ідентифікує клієнтів за їхньою IP-адресою:
 
@@ -314,6 +323,45 @@ Symfony AI підтримує багатьох постачальників мо
 
 Коли ліміт досягнуто, Symfony автоматично повертає відповідь ``429 Too Many Requests`` із HTTP-заголовком ``Retry-After``, який повідомляє клієнту, коли він може повторити спробу.
 
+Для API це нормально, але людина, яка надсилає форму, заслуговує на дружніше повідомлення. Контролер може обробити таку відмову: додайте nullable-аргумент із типом винятку цього атрибута, і Symfony передасть відмову контролеру замість того, щоб повернути відповідь із помилкою:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Controller/ConferenceController.php
+    +++ w/src/Controller/ConferenceController.php
+    @@ -11,10 +11,12 @@ use App\SpamChecker;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+     use Symfony\Component\DependencyInjection\Attribute\Autowire;
+    +use Symfony\Component\Form\FormError;
+     use Symfony\Component\HttpFoundation\Request;
+     use Symfony\Component\HttpFoundation\Response;
+     use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+     use Symfony\Component\HttpKernel\Attribute\RateLimit;
+    +use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
+     use Symfony\Component\Routing\Attribute\Route;
+
+     final class ConferenceController extends AbstractController
+    @@ -41,11 +43,14 @@ final class ConferenceController extends AbstractController
+             SpamChecker $spamChecker,
+             #[Autowire('%photo_dir%')] string $photoDir,
+             #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
+    +        ?RateLimitExceededException $rateLimitExceeded = null,
+         ): Response {
+             $comment = new Comment();
+             $form = $this->createForm(CommentType::class, $comment);
+             $form->handleRequest($request);
+    -        if ($form->isSubmitted() && $form->isValid()) {
+    +        if ($rateLimitExceeded) {
+    +            $form->addError(new FormError('You have posted too many comments. Please try again later.'));
+    +        } elseif ($form->isSubmitted() && $form->isValid()) {
+                 $comment->setConference($conference);
+                 if ($photo = $form['photo']->getData()) {
+                     $filename = bin2hex(random_bytes(6)).'.'.$photo->guessExtension();
+
+Оскільки контролер виконується в будь-якому разі, він має перевіряти цей аргумент: тут він показує помилку у формі замість того, щоб обробляти надсилання.
+
 Той самий компонент також захищає форму входу адміністратора від атак перебором; увімкнення *обмеження частоти входу* (англ. login throttling) на firewall займає один рядок:
 
 .. code-block:: diff
@@ -321,10 +369,10 @@ Symfony AI підтримує багатьох постачальників мо
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -19,6 +19,7 @@ security:
-             main:
+    @@ -21,6 +21,7 @@ security:
                  lazy: true
                  provider: app_user_provider
+                 user_checker_on_refresh: true
     +            login_throttling: ~
                  form_login:
                      login_path: app_login

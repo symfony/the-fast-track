@@ -463,7 +463,7 @@ Doctrine додала властивість ``id``, щоб зберігати �
 
     $ symfony console make:migration
 
-Зверніть увагу на згенероване ім'я файлу у виводі (ім'я, схоже на ``migrations/Version20191019083640.php``)
+Зверніть увагу на згенероване ім'я файлу у виводі (ім'я, схоже на ``src/Migrations/Version20191019083640.php``)
 
 .. code-block:: php
     :caption: src/Migrations/Version20191019083640.php
