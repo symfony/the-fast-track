@@ -171,7 +171,7 @@ En lugar de enviar un correo electrónico a través de ``MailerInterface`` para 
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-El método ``getAdminRecipients()`` devuelve los destinatarios del administrador tal y como están configurados en la configuración del notificador; actualizalo ahora para añadir tu propia dirección de correo electrónico:
+El servicio ``AdminRecipientsProviderInterface`` devuelve los destinatarios del administrador tal y como están configurados en la configuración del notificador; actualizalo ahora para añadir tu propia dirección de correo electrónico:
 
 .. code-block:: diff
     :caption: patch_file
