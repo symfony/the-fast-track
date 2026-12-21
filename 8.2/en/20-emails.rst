@@ -112,7 +112,7 @@ The notification email template inherits from the default notification email tem
     {% block content %}
         Author: {{ comment.author }}<br />
         Email: {{ comment.email }}<br />
-        State: {{ comment.state }}<br />
+        State: {{ comment.state.value }}<br />
 
         <p>
             {{ comment.text }}
@@ -256,7 +256,7 @@ When the review is done, a short template thanks the admin for their hard work:
         <h2>Comment reviewed, thank you!</h2>
 
         <p>Applied transition: <strong>{{ transition }}</strong></p>
-        <p>New state: <strong>{{ comment.state }}</strong></p>
+        <p>New state: <strong>{{ comment.state.value }}</strong></p>
     {% endblock %}
 
 Using a Mail Catcher

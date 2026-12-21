@@ -16,10 +16,29 @@ Flagging Comments
 
 We need to introduce a ``state`` for comments: ``submitted``, ``spam``, and ``published``.
 
-Add the ``state`` property to the ``Comment`` class:
+.. index::
+    single: Enum
+
+A comment can only be in one of these states. A PHP *enum* is the perfect way to describe such a fixed list of values:
+
+.. code-block:: php
+    :caption: src/Enum/CommentState.php
+
+    namespace App\Enum;
+
+    enum CommentState: string
+    {
+        case Submitted = 'submitted';
+        case Spam = 'spam';
+        case Published = 'published';
+    }
+
+The enum is *backed* by strings: each case has a value that is stored in the database.
+
+Add the ``state`` property to the ``Comment`` class; choose the ``enum`` type and use the new enum class:
 
 .. code-block:: terminal
-    :class: answers(state||string||255||no)
+    :class: answers(state||enum||App\\Enum\\CommentState||no||no)
 
     $ symfony console make:entity Comment
 
@@ -33,14 +52,14 @@ We should also make sure that, by default, the ``state`` is set to ``submitted``
 
     --- i/src/Entity/Comment.php
     +++ w/src/Entity/Comment.php
-    @@ -39,8 +39,8 @@ class Comment
+    @@ -40,8 +40,8 @@ class Comment
          #[ORM\Column(length: 255, nullable: true)]
          private ?string $photoFilename = null;
 
-    -    #[ORM\Column(length: 255)]
-    -    private ?string $state = null;
-    +    #[ORM\Column(length: 255, options: ['default' => 'submitted'])]
-    +    private ?string $state = 'submitted';
+    -    #[ORM\Column(enumType: CommentState::class)]
+    -    private ?CommentState $state = null;
+    +    #[ORM\Column(enumType: CommentState::class, options: ['default' => CommentState::Submitted->value])]
+    +    private ?CommentState $state = CommentState::Submitted;
 
          public function getId(): ?int
          {
@@ -87,29 +106,45 @@ Update the display logic to avoid non-published comments from appearing on the f
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -24,7 +24,9 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -4,6 +4,7 @@ namespace App\Repository;
+
+     use App\Entity\Comment;
+     use App\Entity\Conference;
+    +use App\Enum\CommentState;
+     use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+     use Doctrine\Persistence\ManagerRegistry;
+     use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -24,7 +25,9 @@ class CommentRepository extends ServiceEntityRepository
          {
              $query = $this->createQueryBuilder('c')
                  ->andWhere('c.conference = :conference')
     +            ->andWhere('c.state = :state')
                  ->setParameter('conference', $conference)
-    +            ->setParameter('state', 'published')
+    +            ->setParameter('state', CommentState::Published)
                  ->orderBy('c.createdAt', 'DESC')
                  ->setMaxResults(self::COMMENTS_PER_PAGE)
                  ->setFirstResult($offset)
 
-Update the EasyAdmin configuration to be able to see the comment's state:
+Update the EasyAdmin configuration to be able to see the comment's state; a choice field lists the enum cases automatically:
 
 .. code-block:: diff
     :caption: patch_file
 
     --- i/src/Controller/Admin/CommentCrudController.php
     +++ w/src/Controller/Admin/CommentCrudController.php
-    @@ -53,6 +53,7 @@ class CommentCrudController extends AbstractCrudController
+    @@ -7,6 +7,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+     use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+     use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+    +use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
+    @@ -53,6 +54,7 @@ class CommentCrudController extends AbstractCrudController
                  ->setLabel('Photo')
                  ->onlyOnIndex()
              ;
-    +        yield TextField::new('state');
+    +        yield ChoiceField::new('state');
 
              $createdAt = DateTimeField::new('createdAt')->setFormTypeOptions([
                  'years' => range(date('Y'), date('Y') + 5),
@@ -121,11 +156,19 @@ Don't forget to also update the test factories: comments created by ``CommentFac
 
     --- i/src/Factory/CommentFactory.php
     +++ w/src/Factory/CommentFactory.php
-    @@ -38,6 +38,7 @@ final class CommentFactory extends PersistentObjectFactory
+    @@ -3,6 +3,7 @@
+     namespace App\Factory;
+
+     use App\Entity\Comment;
+    +use App\Enum\CommentState;
+     use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+
+     /**
+    @@ -38,6 +39,7 @@ final class CommentFactory extends PersistentObjectFactory
                  'conference' => ConferenceFactory::new(),
                  'createdAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
                  'email' => self::faker()->email(),
-    +            'state' => 'published',
+    +            'state' => CommentState::Published,
                  'text' => self::faker()->text(),
              ];
          }
@@ -141,8 +184,11 @@ For the controller tests, simulate the validation:
 
     --- i/tests/Controller/ConferenceControllerTest.php
     +++ w/tests/Controller/ConferenceControllerTest.php
-    @@ -4,6 +4,8 @@ namespace App\Tests\Controller;
+    @@ -2,8 +2,11 @@
 
+     namespace App\Tests\Controller;
+
+    +use App\Enum\CommentState;
      use App\Factory\CommentFactory;
      use App\Factory\ConferenceFactory;
     +use App\Repository\CommentRepository;
@@ -150,7 +196,7 @@ For the controller tests, simulate the validation:
      use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
      use Zenstruck\Foundry\Test\Factories;
      use Zenstruck\Foundry\Test\ResetDatabase;
-    @@ -33,10 +35,16 @@ class ConferenceControllerTest extends WebTestCase
+    @@ -33,10 +36,16 @@ class ConferenceControllerTest extends WebTestCase
              $client->submitForm('Submit', [
                  'comment[author]' => 'Fabien',
                  'comment[text]' => 'Some feedback from an automated functional test',
@@ -162,7 +208,7 @@ For the controller tests, simulate the validation:
     +
     +        // simulate comment validation
     +        $comment = self::getContainer()->get(CommentRepository::class)->findOneByEmail($email);
-    +        $comment->setState('published');
+    +        $comment->setState(CommentState::Published);
     +        self::getContainer()->get(EntityManagerInterface::class)->flush();
     +
              $client->followRedirect();
@@ -230,6 +276,7 @@ Create a ``CommentMessageHandler`` class under a new ``App\MessageHandler`` name
 
     namespace App\MessageHandler;
 
+    use App\Enum\CommentState;
     use App\Message\CommentMessage;
     use App\Repository\CommentRepository;
     use App\SpamChecker;
@@ -254,9 +301,9 @@ Create a ``CommentMessageHandler`` class under a new ``App\MessageHandler`` name
             }
 
             if (2 === $this->spamChecker->getSpamScore($comment, $message->getContext())) {
-                $comment->setState('spam');
+                $comment->setState(CommentState::Spam);
             } else {
-                $comment->setState('published');
+                $comment->setState(CommentState::Published);
             }
 
             $this->entityManager->flush();

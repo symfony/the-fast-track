@@ -10,27 +10,36 @@ Let's add a new ``ready`` state and an ``optimize`` transition:
 .. code-block:: diff
     :caption: patch_file
 
+    --- i/src/Enum/CommentState.php
+    +++ w/src/Enum/CommentState.php
+    @@ -9,5 +9,6 @@ enum CommentState: string
+         case PotentialSpam = 'potential_spam';
+         case Spam = 'spam';
+         case Rejected = 'rejected';
+    +    case Ready = 'ready';
+         case Published = 'published';
+     }
     --- i/src/Workflow/CommentWorkflow.php
     +++ w/src/Workflow/CommentWorkflow.php
-    @@ -21,15 +21,18 @@ class CommentWorkflow
-         #[Transition(from: 'submitted', to: 'spam')]
+    @@ -22,15 +22,18 @@ class CommentWorkflow
+         #[Transition(from: CommentState::Submitted, to: CommentState::Spam)]
          public const REJECT_SPAM = 'reject_spam';
 
-    -    #[Transition(from: 'potential_spam', to: 'published')]
-    +    #[Transition(from: 'potential_spam', to: 'ready')]
+    -    #[Transition(from: CommentState::PotentialSpam, to: CommentState::Published)]
+    +    #[Transition(from: CommentState::PotentialSpam, to: CommentState::Ready)]
          public const PUBLISH = 'publish';
 
-         #[Transition(from: 'potential_spam', to: 'rejected')]
+         #[Transition(from: CommentState::PotentialSpam, to: CommentState::Rejected)]
          public const REJECT = 'reject';
 
-    -    #[Transition(from: 'ham', to: 'published')]
-    +    #[Transition(from: 'ham', to: 'ready')]
+    -    #[Transition(from: CommentState::Ham, to: CommentState::Published)]
+    +    #[Transition(from: CommentState::Ham, to: CommentState::Ready)]
          public const PUBLISH_HAM = 'publish_ham';
 
-         #[Transition(from: 'ham', to: 'rejected')]
+         #[Transition(from: CommentState::Ham, to: CommentState::Rejected)]
          public const REJECT_HAM = 'reject_ham';
     +
-    +    #[Transition(from: 'ready', to: 'published')]
+    +    #[Transition(from: CommentState::Ready, to: CommentState::Published)]
     +    public const OPTIMIZE = 'optimize';
      }
 

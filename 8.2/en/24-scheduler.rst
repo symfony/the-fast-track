@@ -18,9 +18,9 @@ Create some utility methods in the comment repository to find rejected comments,
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -5,7 +5,9 @@ namespace App\Repository;
-     use App\Entity\Comment;
+    @@ -6,7 +6,9 @@ use App\Entity\Comment;
      use App\Entity\Conference;
+     use App\Enum\CommentState;
      use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
     +use Doctrine\Common\Collections\ArrayCollection;
      use Doctrine\Persistence\ManagerRegistry;
@@ -28,7 +28,7 @@ Create some utility methods in the comment repository to find rejected comments,
      use Doctrine\ORM\Tools\Pagination\Paginator;
 
      /**
-    @@ -13,6 +15,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -14,6 +16,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
       */
      class CommentRepository extends ServiceEntityRepository
      {
@@ -37,7 +37,7 @@ Create some utility methods in the comment repository to find rejected comments,
          public const COMMENTS_PER_PAGE = 2;
 
          public function __construct(ManagerRegistry $registry)
-    @@ -20,6 +24,27 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -21,6 +25,27 @@ class CommentRepository extends ServiceEntityRepository
              parent::__construct($registry, Comment::class);
          }
 
@@ -56,8 +56,8 @@ Create some utility methods in the comment repository to find rejected comments,
     +        return $this->createQueryBuilder('c')
     +            ->andWhere('c.state = :state_rejected or c.state = :state_spam')
     +            ->andWhere('c.createdAt < :date')
-    +            ->setParameter('state_rejected', 'rejected')
-    +            ->setParameter('state_spam', 'spam')
+    +            ->setParameter('state_rejected', CommentState::Rejected)
+    +            ->setParameter('state_spam', CommentState::Spam)
     +            ->setParameter('date', new \DateTimeImmutable(-self::DAYS_BEFORE_REJECTED_REMOVAL.' days'))
     +        ;
     +    }

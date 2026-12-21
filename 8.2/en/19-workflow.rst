@@ -28,49 +28,68 @@ Describing Workflows
     single: Attributes;AsWorkflow
     single: Attributes;Transition
 
-The comment workflow can be described in a PHP class, next to the code that uses it:
+First, add the new states to the enum:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Enum/CommentState.php
+    +++ w/src/Enum/CommentState.php
+    @@ -5,6 +5,9 @@ namespace App\Enum;
+     enum CommentState: string
+     {
+         case Submitted = 'submitted';
+    +    case Ham = 'ham';
+    +    case PotentialSpam = 'potential_spam';
+         case Spam = 'spam';
+    +    case Rejected = 'rejected';
+         case Published = 'published';
+     }
+
+The comment workflow can then be described in a PHP class, next to the code that uses it:
 
 .. code-block:: php
     :caption: src/Workflow/CommentWorkflow.php
-    :emphasize-lines: 8,13,14
+    :emphasize-lines: 9,14,15
 
     namespace App\Workflow;
 
     use App\Entity\Comment;
+    use App\Enum\CommentState;
     use Symfony\Component\Workflow\Attribute\AsWorkflow;
     use Symfony\Component\Workflow\Attribute\Transition;
     use Symfony\Component\Workflow\WorkflowTrait;
 
-    #[AsWorkflow(supports: Comment::class, markingProperty: 'state', auditTrail: true)]
+    #[AsWorkflow(supports: Comment::class, markingProperty: 'state', places: CommentState::class, auditTrail: true)]
     class CommentWorkflow
     {
         use WorkflowTrait;
 
-        #[Transition(from: 'submitted', to: 'ham')]
+        #[Transition(from: CommentState::Submitted, to: CommentState::Ham)]
         public const ACCEPT = 'accept';
 
-        #[Transition(from: 'submitted', to: 'potential_spam')]
+        #[Transition(from: CommentState::Submitted, to: CommentState::PotentialSpam)]
         public const MIGHT_BE_SPAM = 'might_be_spam';
 
-        #[Transition(from: 'submitted', to: 'spam')]
+        #[Transition(from: CommentState::Submitted, to: CommentState::Spam)]
         public const REJECT_SPAM = 'reject_spam';
 
-        #[Transition(from: 'potential_spam', to: 'published')]
+        #[Transition(from: CommentState::PotentialSpam, to: CommentState::Published)]
         public const PUBLISH = 'publish';
 
-        #[Transition(from: 'potential_spam', to: 'rejected')]
+        #[Transition(from: CommentState::PotentialSpam, to: CommentState::Rejected)]
         public const REJECT = 'reject';
 
-        #[Transition(from: 'ham', to: 'published')]
+        #[Transition(from: CommentState::Ham, to: CommentState::Published)]
         public const PUBLISH_HAM = 'publish_ham';
 
-        #[Transition(from: 'ham', to: 'rejected')]
+        #[Transition(from: CommentState::Ham, to: CommentState::Rejected)]
         public const REJECT_HAM = 'reject_ham';
     }
 
 The ``#[AsWorkflow]`` attribute turns the class into a workflow named ``comment`` (the class name without its ``Workflow`` suffix). It is a *state machine*: a comment is in exactly one place at a time. It supports ``Comment`` objects and stores their current place in the ``state`` property, via the ``getState()`` and ``setState()`` methods. The audit trail logs all transitions.
 
-Each class constant defines a transition: its value is the transition name, and its ``#[Transition]`` attribute tells where the transition comes from and where it goes. The places are inferred from the transitions; the first one, ``submitted``, is the initial place.
+Each class constant defines a transition: its value is the transition name, and its ``#[Transition]`` attribute tells where the transition comes from and where it goes. The ``places`` argument tells that the places of the workflow are the cases of the ``CommentState`` enum: Symfony checks that transitions only use them, and the first case, ``Submitted``, is the initial place.
 
 Last, the ``WorkflowTrait`` makes the workflow methods, like ``can()`` and ``apply()``, available on the class itself.
 
@@ -98,7 +117,12 @@ Replace the current logic in the message handler with the workflow:
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -6,7 +6,10 @@ use App\Message\CommentMessage;
+    @@ -2,12 +2,14 @@
+
+     namespace App\MessageHandler;
+
+    -use App\Enum\CommentState;
+     use App\Message\CommentMessage;
      use App\Repository\CommentRepository;
      use App\SpamChecker;
     +use App\Workflow\CommentWorkflow;
@@ -109,7 +133,7 @@ Replace the current logic in the message handler with the workflow:
 
      #[AsMessageHandler]
      class CommentMessageHandler
-    @@ -15,6 +18,9 @@ class CommentMessageHandler
+    @@ -16,6 +18,9 @@ class CommentMessageHandler
              private EntityManagerInterface $entityManager,
              private SpamChecker $spamChecker,
              private CommentRepository $commentRepository,
@@ -119,14 +143,14 @@ Replace the current logic in the message handler with the workflow:
          ) {
          }
 
-    @@ -25,12 +31,18 @@ class CommentMessageHandler
+    @@ -26,12 +31,18 @@ class CommentMessageHandler
                  return;
              }
 
     -        if (2 === $this->spamChecker->getSpamScore($comment, $message->getContext())) {
-    -            $comment->setState('spam');
+    -            $comment->setState(CommentState::Spam);
     -        } else {
-    -            $comment->setState('published');
+    -            $comment->setState(CommentState::Published);
     +        if ($this->commentWorkflow->can($comment, CommentWorkflow::ACCEPT)) {
     +            $score = $this->spamChecker->getSpamScore($comment, $message->getContext());
     +            $transition = match ($score) {
