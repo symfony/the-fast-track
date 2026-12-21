@@ -24,53 +24,74 @@ La mise en œuvre de cette logique n'est pas trop complexe, mais vous pouvez ima
 Décrire des workflows
 ----------------------
 
-Le workflow de commentaires peut être décrit dans le fichier ``config/packages/workflow.yaml`` :
+.. index::
+    single: Attributes;AsWorkflow
+    single: Attributes;Transition
 
-.. code-block:: yaml
-    :caption: config/packages/workflow.yaml
-    :emphasize-lines: 3,4,9,11
+Commencez par ajouter les nouveaux états à l'enum :
 
-    framework:
-        workflows:
-            comment:
-                type: state_machine
-                audit_trail:
-                    enabled: "%kernel.debug%"
-                marking_store:
-                    type: 'method'
-                    property: 'state'
-                supports:
-                    - App\Entity\Comment
-                initial_marking: submitted
-                places:
-                    - submitted
-                    - ham
-                    - potential_spam
-                    - spam
-                    - rejected
-                    - published
-                transitions:
-                    accept:
-                        from: submitted
-                        to:   ham
-                    might_be_spam:
-                        from: submitted
-                        to:   potential_spam
-                    reject_spam:
-                        from: submitted
-                        to:   spam
-                    publish:
-                        from: potential_spam
-                        to:   published
-                    reject:
-                        from: potential_spam
-                        to:   rejected
-                    publish_ham:
-                        from: ham
-                        to:   published
-                    reject_ham:
-                        from: ham
-                        to:   rejected
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Enum/CommentState.php
+    +++ w/src/Enum/CommentState.php
+    @@ -5,6 +5,9 @@ namespace App\Enum;
+     enum CommentState: string
+     {
+         case Submitted = 'submitted';
+    +    case Ham = 'ham';
+    +    case PotentialSpam = 'potential_spam';
+         case Spam = 'spam';
+    +    case Rejected = 'rejected';
+         case Published = 'published';
+     }
+
+Le workflow de commentaires peut ensuite être décrit dans une classe PHP, à côté du code qui l'utilise :
+
+.. code-block:: php
+    :caption: src/Workflow/CommentWorkflow.php
+    :emphasize-lines: 9,14,15
+
+    namespace App\Workflow;
+
+    use App\Entity\Comment;
+    use App\Enum\CommentState;
+    use Symfony\Component\Workflow\Attribute\AsWorkflow;
+    use Symfony\Component\Workflow\Attribute\Transition;
+    use Symfony\Component\Workflow\WorkflowTrait;
+
+    #[AsWorkflow(supports: Comment::class, markingProperty: 'state', places: CommentState::class, auditTrail: true)]
+    class CommentWorkflow
+    {
+        use WorkflowTrait;
+
+        #[Transition(from: CommentState::Submitted, to: CommentState::Ham)]
+        public const ACCEPT = 'accept';
+
+        #[Transition(from: CommentState::Submitted, to: CommentState::PotentialSpam)]
+        public const MIGHT_BE_SPAM = 'might_be_spam';
+
+        #[Transition(from: CommentState::Submitted, to: CommentState::Spam)]
+        public const REJECT_SPAM = 'reject_spam';
+
+        #[Transition(from: CommentState::PotentialSpam, to: CommentState::Published)]
+        public const PUBLISH = 'publish';
+
+        #[Transition(from: CommentState::PotentialSpam, to: CommentState::Rejected)]
+        public const REJECT = 'reject';
+
+        #[Transition(from: CommentState::Ham, to: CommentState::Published)]
+        public const PUBLISH_HAM = 'publish_ham';
+
+        #[Transition(from: CommentState::Ham, to: CommentState::Rejected)]
+        public const REJECT_HAM = 'reject_ham';
+    }
+
+L'attribut ``#[AsWorkflow]`` transforme la classe en un workflow nommé ``comment`` (le nom de la classe sans son suffixe ``Workflow``). C'est une *state machine* (machine à états) : un commentaire se trouve dans exactement une place à la fois. Le workflow prend en charge les objets ``Comment`` et stocke leur place courante dans la propriété ``state``, via les méthodes ``getState()`` et ``setState()``. L'audit trail enregistre toutes les transitions dans les logs.
+
+Chaque constante de la classe définit une transition : sa valeur est le nom de la transition, et son attribut ``#[Transition]`` indique d'où vient la transition et où elle mène. L'argument ``places`` indique que les places du workflow sont les cas de l'enum ``CommentState`` : Symfony vérifie que les transitions n'utilisent qu'eux, et le premier cas, ``Submitted``, est la place initiale.
+
+Enfin, le ``WorkflowTrait`` rend les méthodes du workflow, comme ``can()`` et ``apply()``, disponibles directement sur la classe.
 
 .. index::
     single: Command;workflow:dump
@@ -96,43 +117,48 @@ Remplacez la logique actuelle dans le gestionnaire de messages par le workflow :
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -6,7 +6,10 @@ use App\Message\CommentMessage;
+    @@ -2,12 +2,14 @@
+
+     namespace App\MessageHandler;
+
+    -use App\Enum\CommentState;
+     use App\Message\CommentMessage;
      use App\Repository\CommentRepository;
      use App\SpamChecker;
+    +use App\Workflow\CommentWorkflow;
      use Doctrine\ORM\EntityManagerInterface;
     +use Psr\Log\LoggerInterface;
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
     +use Symfony\Component\Messenger\MessageBusInterface;
-    +use Symfony\Component\Workflow\WorkflowInterface;
 
      #[AsMessageHandler]
      class CommentMessageHandler
-    @@ -15,6 +18,9 @@ class CommentMessageHandler
+    @@ -16,6 +18,9 @@ class CommentMessageHandler
              private EntityManagerInterface $entityManager,
              private SpamChecker $spamChecker,
              private CommentRepository $commentRepository,
     +        private MessageBusInterface $bus,
-    +        private WorkflowInterface $commentStateMachine,
+    +        private CommentWorkflow $commentWorkflow,
     +        private ?LoggerInterface $logger = null,
          ) {
          }
 
-    @@ -25,12 +31,18 @@ class CommentMessageHandler
+    @@ -26,12 +31,18 @@ class CommentMessageHandler
                  return;
              }
 
     -        if (2 === $this->spamChecker->getSpamScore($comment, $message->getContext())) {
-    -            $comment->setState('spam');
+    -            $comment->setState(CommentState::Spam);
     -        } else {
-    -            $comment->setState('published');
-    +        if ($this->commentStateMachine->can($comment, 'accept')) {
+    -            $comment->setState(CommentState::Published);
+    +        if ($this->commentWorkflow->can($comment, CommentWorkflow::ACCEPT)) {
     +            $score = $this->spamChecker->getSpamScore($comment, $message->getContext());
     +            $transition = match ($score) {
-    +                2 => 'reject_spam',
-    +                1 => 'might_be_spam',
-    +                default => 'accept',
+    +                2 => CommentWorkflow::REJECT_SPAM,
+    +                1 => CommentWorkflow::MIGHT_BE_SPAM,
+    +                default => CommentWorkflow::ACCEPT,
     +            };
-    +            $this->commentStateMachine->apply($comment, $transition);
+    +            $this->commentWorkflow->apply($comment, $transition);
     +            $this->entityManager->flush();
     +            $this->bus->dispatch($message);
     +        } elseif ($this->logger) {
@@ -165,11 +191,11 @@ Mettons en place une validation automatique en attendant le prochain chapitre :
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
     @@ -41,6 +41,9 @@ class CommentMessageHandler
-                 $this->commentStateMachine->apply($comment, $transition);
+                 $this->commentWorkflow->apply($comment, $transition);
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-    +        } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
-    +            $this->commentStateMachine->apply($comment, $this->commentStateMachine->can($comment, 'publish') ? 'publish' : 'publish_ham');
+    +        } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+    +            $this->commentWorkflow->apply($comment, $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) ? CommentWorkflow::PUBLISH : CommentWorkflow::PUBLISH_HAM);
     +            $this->entityManager->flush();
              } elseif ($this->logger) {
                  $this->logger->debug('Dropping comment message', ['comment' => $comment->getId(), 'state' => $comment->getState()]);
@@ -177,50 +203,37 @@ Mettons en place une validation automatique en attendant le prochain chapitre :
 
 Exécutez ``symfony server:log`` et ajoutez un commentaire sur le site pour voir toutes les transitions se produire les unes après les autres.
 
-Trouver des services depuis le conteneur d'injection de dépendances
---------------------------------------------------------------------
+Découvrir l'autoconfiguration
+------------------------------
 
 .. index::
-    single: Command;debug:container
+    single: Autoconfiguration
+    single: Command;debug:autoconfiguration
     single: Container;Debug
     single: Debug;Container
 
-Quand nous utilisons l'injection de dépendances, nous récupérons des services depuis le conteneur d'injection de dépendances en utilisant le typage par interface ou parfois par une implémentation de classe concrète. Mais quand une interface à plusieurs implémentations, Symfony ne peut deviner celle dont vous avez besoin. Nous avons besoin d'être explicite.
+Nous n'avons jamais parlé de ``CommentWorkflow`` à Symfony, et pourtant le gestionnaire de messages le reçoit dans son constructeur. Comme toute autre classe sous ``src/``, c'est un service, et le conteneur l'injecte automatiquement (*autowiring*) en se basant sur le type de l'argument du constructeur.
 
-Nous venons juste de rencontrer un cas semblable avec l'injection de ``WorkflowInterface`` dans la section précédente.
+Son rôle particulier vient de l'*autoconfiguration* : ajouter un attribut (ou implémenter une interface) suffit à configurer un service pour une fonctionnalité. ``#[AsWorkflow]`` enregistre la classe comme le workflow ``comment``, comme ``#[AsMessageHandler]`` a enregistré le gestionnaire de messages lors d'une étape précédente.
 
-Comme nous injectons n'importe quelle instance de l'interface générique ``WorkflowInterface`` dans le constructeur, comment Symfony peut savoir quelle implémentation du workflow utiliser ? Symfony utilise une convention basée sur le nom de l'argument : ``$commentStateMachine`` fait référence au workflow ``comment`` de la configuration (dont le type est ``state_machine``). Essayez n'importe quel autre argument et l'injection échouera.
-
-Si vous ne vous rappelez pas de la convention, utilisez la commande ``debug:container``. Cherchez tous les services contenant "workflow" :
+La commande ``debug:autoconfiguration`` liste les attributs et les interfaces qui déclenchent l'autoconfiguration ; passez-lui un argument pour n'afficher que ceux qui correspondent à un mot-clé :
 
 .. code-block:: terminal
-    :emphasize-lines: 12
     :class: ignore
 
-    $ symfony console debug:container workflow
+    $ symfony console debug:autoconfiguration workflow
 
-     Select one of the following services to display its information:
-      [0] console.command.workflow_dump
-      [1] workflow.abstract
-      [2] workflow.marking_store.method
-      [3] workflow.registry
-      [4] workflow.security.expression_language
-      [5] workflow.twig_extension
-      [6] monolog.logger.workflow
-      [7] Symfony\Component\Workflow\Registry
-      [8] Symfony\Component\Workflow\WorkflowInterface $commentStateMachine
-      [9] Psr\Log\LoggerInterface $workflowLogger
-     >
+    Autoconfiguration
+    =================
 
-Remarquez le choix ``8``, ``Symfony\Component\Workflow\WorkflowInterface $commentStateMachine`` qui vous indique qu'utiliser ``$commentStateMachine`` comme argument nommé a une signification particulière.
+     (only showing rules matching workflow)
 
-.. note::
+     An autoconfigured service is also configured by the following attributes, when they are used on its class or on one of its members.
 
-    Nous aurions pu utiliser la commande ``debug:autowiring`` comme vu dans un précédent chapitre :
+     Symfony\Component\Workflow\Attribute\AsWorkflow
+       Defines a workflow or a state machine from a class.
 
-    .. code-block:: terminal
-
-        $ symfony console debug:autowiring workflow
+Exécutez-la sans argument pour découvrir tous les attributs et toutes les interfaces que vous pouvez utiliser dans vos propres classes.
 
 .. sidebar:: Aller plus loin
 
