@@ -57,16 +57,18 @@ To test the HTTP cache strategy, enable the Symfony HTTP reverse proxy, but only
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -14,3 +14,7 @@ framework:
+    @@ -14,3 +14,9 @@ framework:
      when@test:
          framework:
              test: true
     +
     +when@dev:
     +    framework:
-    +        http_cache: true
+    +        http_cache:
+    +            enabled: true
+    +            cache_status: 'Symfony'
 
-Besides being a full-fledged HTTP reverse proxy, the Symfony HTTP reverse proxy (via the ``HttpCache`` class) adds some nice debug info as HTTP headers. That helps greatly in validating the cache headers we have set.
+Besides being a full-fledged HTTP reverse proxy, the Symfony HTTP reverse proxy (via the ``HttpCache`` class) adds some nice debug info as HTTP headers. That helps greatly in validating the cache headers we have set. The ``cache_status`` option also enables the standard ``Cache-Status`` header, which tells how a cache handled the request; reverse proxies and CDNs use the same header.
 
 Check it on the homepage:
 
@@ -77,11 +79,12 @@ Check it on the homepage:
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,11
 
     HTTP/2 200
     age: 0
     cache-control: public, s-maxage=3600
+    cache-status: Symfony; fwd=miss; stored
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 08:11:57 GMT
     x-content-digest: en63cef7045fe418859d73668c2703fb1324fcc0d35b21d95369a9ed1aca48e73e
@@ -91,17 +94,18 @@ Check it on the homepage:
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-For the very first request, the cache server tells you that it was a ``miss`` and that it performed a ``store`` to cache the response. Check the ``cache-control`` header to see the configured cache strategy.
+For the very first request, the cache server tells you that the request was forwarded to the application because of a cache ``miss`` and that the response was ``stored``; the ``x-symfony-cache`` debug header says the same. Check the ``cache-control`` header to see the configured cache strategy.
 
-For subsequent requests, the response is cached (the ``age`` has also been updated):
+For subsequent requests, the response comes from the cache: it is a ``hit``, still fresh for 3457 seconds (the ``age`` has also been updated):
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,11
 
     HTTP/2 200
     age: 143
     cache-control: public, s-maxage=3600
+    cache-status: Symfony; hit; ttl=3457
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 08:11:57 GMT
     x-content-digest: en63cef7045fe418859d73668c2703fb1324fcc0d35b21d95369a9ed1aca48e73e
@@ -248,11 +252,12 @@ As the Symfony reverse proxy does support ESIs, let's check its logs (remove the
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,12
 
     HTTP/2 200
     age: 0
     cache-control: must-revalidate, no-cache, private
+    cache-status: Symfony; fwd=miss; stored
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 08:20:05 GMT
     expires: Mon, 28 Oct 2019 08:20:05 GMT
@@ -290,11 +295,12 @@ Cache is now enabled for both requests:
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,11
 
     HTTP/2 200
     age: 613
     cache-control: public, s-maxage=3600
+    cache-status: Symfony; hit; ttl=2987
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 07:31:24 GMT
     x-content-digest: en15216b0803c7851d3d07071473c9f6a3a3360c6a83ccb0e550b35d5bc484bbd2
@@ -404,14 +410,16 @@ Now that everything is validated, disable it; Varnish will take over in producti
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -14,7 +14,3 @@ framework:
+    @@ -14,9 +14,3 @@ framework:
      when@test:
          framework:
              test: true
     -
     -when@dev:
     -    framework:
-    -        http_cache: true
+    -        http_cache:
+    -            enabled: true
+    -            cache_status: 'Symfony'
 
 Grouping similar Routes with a Prefix
 -------------------------------------
