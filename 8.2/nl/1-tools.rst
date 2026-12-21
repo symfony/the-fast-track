@@ -59,7 +59,7 @@ PHP
 
 We zullen Docker gebruiken voor services, maar ik heb PHP graag op mijn lokale computer geïnstalleerd vanwege snelheid, stabiliteit en eenvoud. Het kan oubollig overkomen, maar de combinatie van een lokale PHP-installatie en Docker services werkt voor mij perfect.
 
-Gebruik PHP 8.5 en controleer of de volgende PHP extensions geïnstalleerd zijn, of installeer ze nu: ``intl``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``, ``openssl``, ``sodium`` en ``iconv``. Installeer optioneel ook de ``redis``, ``curl`` en ``zip`` extensies.
+Gebruik PHP 8.6 en controleer of de volgende PHP extensions geïnstalleerd zijn, of installeer ze nu: ``intl``, ``mbstring``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``, ``openssl``, ``sodium`` en ``iconv``. Installeer optioneel ook de ``redis``, ``curl`` en ``zip`` extensies.
 
 Je kunt controleren welke extensies momenteel ingeschakeld zijn door ``php -m`` uit te voeren.
 

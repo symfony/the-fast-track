@@ -35,27 +35,43 @@ In plaats van zelf de HTTP-API van het model aan te roepen, gebruiken we de Symf
 
     Symfony AI is een jonge set componenten en nog experimenteel: de API's kunnen sneller evolueren dan de rest van Symfony.
 
-Het recept van de OpenAI-bridge heeft het platform al voor ons geconfigureerd; het verwijst naar een ``OPENAI_API_KEY`` omgevingsvariabele (en heeft er een lege standaardwaarde voor toegevoegd in ``.env``):
+Het recept van de bundle heeft ``config/packages/ai.yaml`` aangemaakt, en het recept van de OpenAI-bridge heeft het platform daarin al voor ons geconfigureerd; het verwijst naar een ``OPENAI_API_KEY`` omgevingsvariabele (en heeft er een lege standaardwaarde voor toegevoegd in ``.env``):
 
 .. code-block:: yaml
-    :caption: config/packages/ai_open_ai_platform.yaml
+    :caption: config/packages/ai.yaml
     :class: ignore
 
     ai:
+        # see https://symfony.com/doc/current/ai/components/platform.html
         platform:
             openai:
                 api_key: '%env(OPENAI_API_KEY)%'
 
+        # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+        agent:
+
+        # see https://symfony.com/doc/current/ai/components/store.html
+        store:
+
 Configureer er een standaard-*agent* bovenop:
 
-.. code-block:: yaml
-    :caption: config/packages/ai.yaml
+.. code-block:: diff
+    :caption: patch_file
 
-    ai:
-        agent:
-            default:
-                platform: 'ai.platform.openai'
-                model: 'gpt-5-mini'
+    --- i/config/packages/ai.yaml
+    +++ w/config/packages/ai.yaml
+    @@ -6,6 +6,9 @@ ai:
+
+         # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+         agent:
+    +        default:
+    +            platform: 'ai.platform.openai'
+    +            model: 'gpt-6-luna'
+
+         # see https://symfony.com/doc/current/ai/components/store.html
+         store:
+
+Bepalen of een reactie spam is, is een eenvoudige classificatietaak: het meest capabele (en duurste) model is niet nodig. ``gpt-6-luna`` is het efficiëntste model van OpenAI voor zulke gerichte taken met een hoog volume.
 
 Omgevingsvariabelen gebruiken
 -----------------------------
@@ -271,20 +287,13 @@ Configureer een limiter die maximaal 5 reacties per uur van dezelfde client acce
 .. code-block:: yaml
     :caption: config/packages/rate_limiter.yaml
 
-    framework:
-        rate_limiter:
-            comment_submission:
-                policy: 'fixed_window'
-                limit: 5
-                interval: '1 hour'
+    rate_limiter:
+        comment_submission:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
 
-    when@test:
-        framework:
-            rate_limiter:
-                comment_submission:
-                    limit: 1000
-
-Geautomatiseerde tests dienen legitiem veel reacties in een korte tijd in, dus de limiet wordt verhoogd voor de ``test`` omgeving.
+Geautomatiseerde tests dienen ook reacties in, maar ze hebben geen hogere limiet nodig: Symfony reset de rate limiters na elke test.
 
 Pas de limiter toe op reactie-inzendingen met het ``#[RateLimit]`` attribuut; standaard identificeert het clients aan de hand van hun IP-adres:
 
@@ -314,6 +323,45 @@ Let op het ``methods`` argument: het bekijken van een conferentiepagina is een `
 
 Wanneer de limiet is bereikt, geeft Symfony automatisch een ``429 Too Many Requests`` response terug met een ``Retry-After`` HTTP-header die de client vertelt wanneer het opnieuw kan proberen.
 
+Dat is prima voor een API, maar een mens die het formulier verstuurt verdient een vriendelijkere melding. Een controller kan zich van zo'n mislukking herstellen: voeg een nullable argument toe met als type de exception van het attribuut, en Symfony geeft de mislukking door aan de controller in plaats van een foutresponse terug te geven:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Controller/ConferenceController.php
+    +++ w/src/Controller/ConferenceController.php
+    @@ -11,10 +11,12 @@ use App\SpamChecker;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+     use Symfony\Component\DependencyInjection\Attribute\Autowire;
+    +use Symfony\Component\Form\FormError;
+     use Symfony\Component\HttpFoundation\Request;
+     use Symfony\Component\HttpFoundation\Response;
+     use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+     use Symfony\Component\HttpKernel\Attribute\RateLimit;
+    +use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
+     use Symfony\Component\Routing\Attribute\Route;
+
+     final class ConferenceController extends AbstractController
+    @@ -41,11 +43,14 @@ final class ConferenceController extends AbstractController
+             SpamChecker $spamChecker,
+             #[Autowire('%photo_dir%')] string $photoDir,
+             #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
+    +        ?RateLimitExceededException $rateLimitExceeded = null,
+         ): Response {
+             $comment = new Comment();
+             $form = $this->createForm(CommentType::class, $comment);
+             $form->handleRequest($request);
+    -        if ($form->isSubmitted() && $form->isValid()) {
+    +        if ($rateLimitExceeded) {
+    +            $form->addError(new FormError('You have posted too many comments. Please try again later.'));
+    +        } elseif ($form->isSubmitted() && $form->isValid()) {
+                 $comment->setConference($conference);
+                 if ($photo = $form['photo']->getData()) {
+                     $filename = bin2hex(random_bytes(6)).'.'.$photo->guessExtension();
+
+Omdat de controller hoe dan ook wordt uitgevoerd, moet hij het argument controleren: hier toont hij een fout op het formulier in plaats van de inzending te verwerken.
+
 Hetzelfde component beschermt ook het admin-inlogformulier tegen brute-force aanvallen; het inschakelen van *login throttling* op de firewall kost één regel:
 
 .. code-block:: diff
@@ -321,10 +369,10 @@ Hetzelfde component beschermt ook het admin-inlogformulier tegen brute-force aan
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -19,6 +19,7 @@ security:
-             main:
+    @@ -21,6 +21,7 @@ security:
                  lazy: true
                  provider: app_user_provider
+                 user_checker_on_refresh: true
     +            login_throttling: ~
                  form_login:
                      login_path: app_login

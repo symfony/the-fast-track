@@ -37,7 +37,7 @@ Het kiezen van een configuratie-indeling
 
 Voordat we de eerste controller van het project aanmaken, moeten we eerst beslissen welke configuratie-indeling we willen gebruiken. Symfony ondersteunt standaard YAML, XML, PHP en PHP attributen.
 
-Voor *configuratie met betrekking tot packages* is *YAML* de beste keuze. Dit is het formaat dat in de ``config/``-directory wordt gebruikt. Wanneer je een nieuwe package installeert, zal het recipe van de package vaak een nieuw ``.yaml``-bestand toevoegen aan die map.
+Voor *configuratie met betrekking tot packages* is *YAML* de beste keuze. Dit is het formaat dat in de ``config/``-directory wordt gebruikt. Wanneer je een nieuwe package installeert, zal het recipe van de package vaak een nieuw ``.yaml``-bestand toevoegen aan die map. Elk bestand configureert één package onder een root-key die naar die package vernoemd is: ``config/packages/mailer.yaml`` begint met ``mailer:``, ``config/packages/messenger.yaml`` met ``messenger:``, en de ``framework:``-key bevat alleen de instellingen van het framework zelf, zoals sessies of de HTTP-cache.
 
 Voor *configuratie met betrekking tot PHP-code* zijn *attributen* een betere keuze omdat ze bij de code zijn gedefinieerd. Ik zal het uitleggen met een voorbeeld. Wanneer een request binnenkomt, moet een bepaalde configuratie Symfony vertellen dat het request path door een specifieke controller (een PHP-class) moet worden afgehandeld. Bij het gebruik van YAML-, XML- of PHP-configuratie-indeling gaat het om twee bestanden (het configuratiebestand en het PHP controller bestand). Bij het gebruik van attributen wordt de configuratie direct in de controller class gedaan.
 

@@ -18,9 +18,9 @@ Maak een aantal utility-methods in de repository van reacties om afgekeurde reac
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -5,7 +5,9 @@ namespace App\Repository;
-     use App\Entity\Comment;
+    @@ -6,7 +6,9 @@ use App\Entity\Comment;
      use App\Entity\Conference;
+     use App\Enum\CommentState;
      use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
     +use Doctrine\Common\Collections\ArrayCollection;
      use Doctrine\Persistence\ManagerRegistry;
@@ -28,7 +28,7 @@ Maak een aantal utility-methods in de repository van reacties om afgekeurde reac
      use Doctrine\ORM\Tools\Pagination\Paginator;
 
      /**
-    @@ -13,6 +15,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -14,6 +16,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
       */
      class CommentRepository extends ServiceEntityRepository
      {
@@ -37,7 +37,7 @@ Maak een aantal utility-methods in de repository van reacties om afgekeurde reac
          public const COMMENTS_PER_PAGE = 2;
 
          public function __construct(ManagerRegistry $registry)
-    @@ -20,6 +24,27 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -21,6 +25,27 @@ class CommentRepository extends ServiceEntityRepository
              parent::__construct($registry, Comment::class);
          }
 
@@ -56,8 +56,8 @@ Maak een aantal utility-methods in de repository van reacties om afgekeurde reac
     +        return $this->createQueryBuilder('c')
     +            ->andWhere('c.state = :state_rejected or c.state = :state_spam')
     +            ->andWhere('c.createdAt < :date')
-    +            ->setParameter('state_rejected', 'rejected')
-    +            ->setParameter('state_spam', 'spam')
+    +            ->setParameter('state_rejected', CommentState::Rejected)
+    +            ->setParameter('state_spam', CommentState::Spam)
     +            ->setParameter('date', new \DateTimeImmutable(-self::DAYS_BEFORE_REJECTED_REMOVAL.' days'))
     +        ;
     +    }
@@ -180,11 +180,27 @@ Het attribuut registreert het command op het standaard-*schema* met een cron-exp
 
     $ symfony console debug:scheduler
 
-Een schema wordt blootgesteld als een gewone Messenger-transport met dezelfde naam; consumeer het zoals elke andere transport:
+Een schema wordt blootgesteld als een gewone Messenger-transport met dezelfde naam; consumeer het zoals elke andere transport, vanuit dezelfde worker:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -8,5 +8,5 @@ http:
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+         messenger_consume_async:
+    -        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async', 'scheduler_default']
+             watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+Herstart de webserver om de worker te herstarten:
 
 .. code-block:: terminal
 
-    $ symfony run -d symfony console messenger:consume scheduler_default -vv
+    $ symfony server:stop
+    $ symfony server:start -d
 
 Het schema deployen
 -------------------
@@ -207,6 +223,24 @@ Op Upsun consumeert de worker alleen de ``async`` transport. Laat hem ook het sc
     +                    start: symfony console --time-limit=3600 --memory-limit=64M messenger:consume async scheduler_default
 
 Meer is er niet nodig: geen crontab, geen extra proces; het schema leeft in de PHP-code, naast de taak die het activeert, en het wordt gedeployd en geversioneerd zoals de rest van de applicatie.
+
+Maar wat gebeurt er als de worker om 23.50 uur niet draait? Upsun herstart hem elk uur (``--time-limit=3600``), en een deployment stopt hem even. Het recipe van de Scheduler heeft daarvoor gezorgd in ``config/packages/scheduler.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/scheduler.yaml
+    :class: ignore
+
+    scheduler:
+        # send the scheduled messages to the Messenger transports routed for their class
+        use_messenger_routing: true
+
+        schedules:
+            default:
+                # run the tasks missed while no worker was running, once
+                stateful: true
+                process_only_last_missed_run: true
+
+Het standaardschema is *stateful*: het onthoudt wanneer zijn taken voor het laatst zijn uitgevoerd, zodat een nieuwe worker de gemiste opschoning uitvoert zodra hij start, en slechts één keer, zelfs als hij meerdere nachten gemist heeft.
 
 Hoe zit het met systeemcrons?
 -----------------------------

@@ -16,10 +16,29 @@ Reacties markeren
 
 We moeten een ``state`` voor reacties introduceren: ``submitted``, ``spam`` en ``published``.
 
-Voeg de ``state`` property toe aan de ``Comment`` class:
+.. index::
+    single: Enum
+
+Een reactie kan zich maar in één van deze states bevinden. Een PHP-*enum* is de perfecte manier om zo'n vaste lijst van waarden te beschrijven:
+
+.. code-block:: php
+    :caption: src/Enum/CommentState.php
+
+    namespace App\Enum;
+
+    enum CommentState: string
+    {
+        case Submitted = 'submitted';
+        case Spam = 'spam';
+        case Published = 'published';
+    }
+
+De enum is *backed* door strings: elke case heeft een waarde die in de database wordt opgeslagen.
+
+Voeg de ``state`` property toe aan de ``Comment`` class; kies het ``enum`` type en gebruik de nieuwe enum class:
 
 .. code-block:: terminal
-    :class: answers(state||string||255||no)
+    :class: answers(state||enum||App\\Enum\\CommentState||no||no)
 
     $ symfony console make:entity Comment
 
@@ -33,14 +52,14 @@ We moeten er ook voor zorgen dat de ``state`` standaard ``submitted`` is:
 
     --- i/src/Entity/Comment.php
     +++ w/src/Entity/Comment.php
-    @@ -39,8 +39,8 @@ class Comment
+    @@ -40,8 +40,8 @@ class Comment
          #[ORM\Column(length: 255, nullable: true)]
          private ?string $photoFilename = null;
 
-    -    #[ORM\Column(length: 255)]
-    -    private ?string $state = null;
-    +    #[ORM\Column(length: 255, options: ['default' => 'submitted'])]
-    +    private ?string $state = 'submitted';
+    -    #[ORM\Column(enumType: CommentState::class)]
+    -    private ?CommentState $state = null;
+    +    #[ORM\Column(enumType: CommentState::class, options: ['default' => CommentState::Submitted->value])]
+    +    private ?CommentState $state = CommentState::Submitted;
 
          public function getId(): ?int
          {
@@ -59,8 +78,8 @@ Maak de migratie zo dat bestaande reacties standaard ``published`` zijn:
 .. code-block:: diff
     :caption: patch_file
 
-    --- i/migrations/Version00000000000000.php
-    +++ w/migrations/Version00000000000000.php
+    --- i/src/Migrations/Version00000000000000.php
+    +++ w/src/Migrations/Version00000000000000.php
     @@ -21,6 +21,7 @@ final class Version00000000000000 extends AbstractMigration
          {
              // this up() migration is auto-generated, please modify it to your needs
@@ -87,29 +106,45 @@ Werk de weergavelogica bij om te voorkomen dat niet-gepubliceerde reacties in de
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -24,7 +24,9 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -4,6 +4,7 @@ namespace App\Repository;
+
+     use App\Entity\Comment;
+     use App\Entity\Conference;
+    +use App\Enum\CommentState;
+     use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+     use Doctrine\Persistence\ManagerRegistry;
+     use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -24,7 +25,9 @@ class CommentRepository extends ServiceEntityRepository
          {
              $query = $this->createQueryBuilder('c')
                  ->andWhere('c.conference = :conference')
     +            ->andWhere('c.state = :state')
                  ->setParameter('conference', $conference)
-    +            ->setParameter('state', 'published')
+    +            ->setParameter('state', CommentState::Published)
                  ->orderBy('c.createdAt', 'DESC')
                  ->setMaxResults(self::COMMENTS_PER_PAGE)
                  ->setFirstResult($offset)
 
-Update de EasyAdmin-configuratie om de status van de reactie te kunnen zien:
+Update de EasyAdmin-configuratie om de status van de reactie te kunnen zien; een choice-veld toont de cases van de enum automatisch:
 
 .. code-block:: diff
     :caption: patch_file
 
     --- i/src/Controller/Admin/CommentCrudController.php
     +++ w/src/Controller/Admin/CommentCrudController.php
-    @@ -53,6 +53,7 @@ class CommentCrudController extends AbstractCrudController
+    @@ -7,6 +7,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
+     use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
+     use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+    +use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\EmailField;
+     use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
+    @@ -53,6 +54,7 @@ class CommentCrudController extends AbstractCrudController
                  ->setLabel('Photo')
                  ->onlyOnIndex()
              ;
-    +        yield TextField::new('state');
+    +        yield ChoiceField::new('state');
 
              $createdAt = DateTimeField::new('createdAt')->setFormTypeOptions([
                  'years' => range(date('Y'), date('Y') + 5),
@@ -121,11 +156,19 @@ Vergeet niet om ook de test-factories bij te werken: reacties die door ``Comment
 
     --- i/src/Factory/CommentFactory.php
     +++ w/src/Factory/CommentFactory.php
-    @@ -38,6 +38,7 @@ final class CommentFactory extends PersistentObjectFactory
+    @@ -3,6 +3,7 @@
+     namespace App\Factory;
+
+     use App\Entity\Comment;
+    +use App\Enum\CommentState;
+     use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
+
+     /**
+    @@ -38,6 +39,7 @@ final class CommentFactory extends PersistentObjectFactory
                  'conference' => ConferenceFactory::new(),
                  'createdAt' => \DateTimeImmutable::createFromMutable(self::faker()->dateTime()),
                  'email' => self::faker()->email(),
-    +            'state' => 'published',
+    +            'state' => CommentState::Published,
                  'text' => self::faker()->text(),
              ];
          }
@@ -141,8 +184,11 @@ Simuleer de validatie voor de controller tests:
 
     --- i/tests/Controller/ConferenceControllerTest.php
     +++ w/tests/Controller/ConferenceControllerTest.php
-    @@ -4,6 +4,8 @@ namespace App\Tests\Controller;
+    @@ -2,8 +2,11 @@
 
+     namespace App\Tests\Controller;
+
+    +use App\Enum\CommentState;
      use App\Factory\CommentFactory;
      use App\Factory\ConferenceFactory;
     +use App\Repository\CommentRepository;
@@ -150,7 +196,7 @@ Simuleer de validatie voor de controller tests:
      use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
      use Zenstruck\Foundry\Test\Factories;
      use Zenstruck\Foundry\Test\ResetDatabase;
-    @@ -33,10 +35,16 @@ class ConferenceControllerTest extends WebTestCase
+    @@ -33,10 +36,16 @@ class ConferenceControllerTest extends WebTestCase
              $client->submitForm('Submit', [
                  'comment[author]' => 'Fabien',
                  'comment[text]' => 'Some feedback from an automated functional test',
@@ -162,7 +208,7 @@ Simuleer de validatie voor de controller tests:
     +
     +        // simulate comment validation
     +        $comment = self::getContainer()->get(CommentRepository::class)->findOneByEmail($email);
-    +        $comment->setState('published');
+    +        $comment->setState(CommentState::Published);
     +        self::getContainer()->get(EntityManagerInterface::class)->flush();
     +
              $client->followRedirect();
@@ -230,6 +276,7 @@ Maak een ``CommentMessageHandler`` class aan onder een nieuwe ``App\MessageHandl
 
     namespace App\MessageHandler;
 
+    use App\Enum\CommentState;
     use App\Message\CommentMessage;
     use App\Repository\CommentRepository;
     use App\SpamChecker;
@@ -254,9 +301,9 @@ Maak een ``CommentMessageHandler`` class aan onder een nieuwe ``App\MessageHandl
             }
 
             if (2 === $this->spamChecker->getSpamScore($comment, $message->getContext())) {
-                $comment->setState('spam');
+                $comment->setState(CommentState::Spam);
             } else {
-                $comment->setState('published');
+                $comment->setState(CommentState::Published);
             }
 
             $this->entityManager->flush();
@@ -272,7 +319,7 @@ Werk de controller bij om ervoor te zorgen dat deze het nieuwe systeem gebruikt:
 
     --- i/src/Controller/ConferenceController.php
     +++ w/src/Controller/ConferenceController.php
-    @@ -5,22 +5,24 @@ namespace App\Controller;
+    @@ -5,9 +5,9 @@ namespace App\Controller;
      use App\Entity\Comment;
      use App\Entity\Conference;
      use App\Form\CommentType;
@@ -283,14 +330,15 @@ Werk de controller bij om ervoor te zorgen dat deze het nieuwe systeem gebruikt:
      use Doctrine\ORM\EntityManagerInterface;
      use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
      use Symfony\Component\DependencyInjection\Attribute\Autowire;
-     use Symfony\Component\HttpFoundation\Request;
+    @@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
      use Symfony\Component\HttpFoundation\Response;
      use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
      use Symfony\Component\HttpKernel\Attribute\RateLimit;
     +use Symfony\Component\Messenger\MessageBusInterface;
+     use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
      use Symfony\Component\Routing\Attribute\Route;
 
-     final class ConferenceController extends AbstractController
+    @@ -23,6 +24,7 @@ final class ConferenceController extends AbstractController
      {
          public function __construct(
              private EntityManagerInterface $entityManager,
@@ -298,16 +346,15 @@ Werk de controller bij om ervoor te zorgen dat deze het nieuwe systeem gebruikt:
          ) {
          }
 
-    @@ -35,8 +37,7 @@ final class ConferenceController extends AbstractController
+    @@ -40,7 +42,6 @@ final class ConferenceController extends AbstractController
              Request $request,
              Conference $conference,
              CommentRepository $commentRepository,
     -        SpamChecker $spamChecker,
              #[Autowire('%photo_dir%')] string $photoDir,
              #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
-         ): Response {
-             $comment = new Comment();
-    @@ -50,6 +51,7 @@ final class ConferenceController extends AbstractController
+             ?RateLimitExceededException $rateLimitExceeded = null,
+    @@ -59,6 +60,7 @@ final class ConferenceController extends AbstractController
                  }
 
                  $this->entityManager->persist($comment);
@@ -315,7 +362,7 @@ Werk de controller bij om ervoor te zorgen dat deze het nieuwe systeem gebruikt:
 
                  $context = [
                      'user_ip' => $request->getClientIp(),
-    @@ -57,11 +59,7 @@ final class ConferenceController extends AbstractController
+    @@ -66,11 +68,7 @@ final class ConferenceController extends AbstractController
                      'referrer' => $request->headers->get('referer'),
                      'permalink' => $request->getUri(),
                  ];
@@ -343,12 +390,12 @@ Standaard worden handlers synchroon aangeroepen. Om async te gaan, moet je expli
 
     --- i/config/packages/messenger.yaml
     +++ w/config/packages/messenger.yaml
-    @@ -26,4 +26,4 @@ framework:
-                 Symfony\Component\Notifier\Message\SmsMessage: async
+    @@ -16,4 +16,4 @@ messenger:
+             Symfony\Component\Notifier\Message\SmsMessage: async
 
-                 # Route your messages to the transports
-    -            # 'App\Message\YourMessage': async
-    +            App\Message\CommentMessage: async
+             # Route your messages to the transports
+    -        # 'App\Message\YourMessage': async
+    +        App\Message\CommentMessage: async
 
 De configuratie vertelt de bus om instanties van ``App\Message\CommentMessage`` naar de ``async`` queue te sturen, die wordt gedefinieerd door een DSN (``MESSENGER_TRANSPORT_DSN``), die verwijst naar Doctrine zoals geconfigureerd in ``.env``. In gewoon Nederlands gebruiken we PostgreSQL als wachtrij voor onze berichten.
 
@@ -356,10 +403,68 @@ De configuratie vertelt de bus om instanties van ``App\Message\CommentMessage`` 
 
     Achter de schermen gebruikt Symfony het ingebouwde, efficiënte, schaalbare en transactionele pub/subsysteem van PostgreSQL (``LISTEN``/``NOTIFY``). Je kunt ook het RabbitMQ-hoofdstuk lezen als je het in plaats van PostgreSQL als message-broker wilt gebruiken.
 
+.. index::
+    single: Test;Messenger
+
+De functionele tests hoeven geen berichten in de database op te slaan. Gebruik in plaats daarvan een in-memory transport in de ``test`` omgeving:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/config/packages/messenger.yaml
+    +++ w/config/packages/messenger.yaml
+    @@ -17,3 +17,8 @@ messenger:
+
+             # Route your messages to the transports
+             App\Message\CommentMessage: async
+    +
+    +when@test:
+    +    messenger:
+    +        transports:
+    +            async: 'in-memory://'
+
+Berichten die naar een in-memory transport worden gestuurd, kunnen vanuit de tests worden geïnspecteerd. Controleer dat het indienen van een reactie een bericht naar het ``async`` transport stuurt:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/tests/Controller/ConferenceControllerTest.php
+    +++ w/tests/Controller/ConferenceControllerTest.php
+    @@ -5,6 +5,7 @@ namespace App\Tests\Controller;
+     use App\Enum\CommentState;
+     use App\Factory\CommentFactory;
+     use App\Factory\ConferenceFactory;
+    +use App\Message\CommentMessage;
+     use App\Repository\CommentRepository;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+    @@ -40,6 +41,7 @@ class ConferenceControllerTest extends WebTestCase
+                 'comment[photo]' => dirname(__DIR__, 2).'/public/images/under-construction.gif',
+             ]);
+             $this->assertResponseRedirects();
+    +        $this->assertQueuedMessageCount(1, 'async', CommentMessage::class);
+
+             // simulate comment validation
+             $comment = self::getContainer()->get(CommentRepository::class)->findOneByEmail($email);
+
+Een test kan de berichten in de queue ook verwerken door ``consumeQueuedMessages('async')`` aan te roepen; dit draait een echte worker, dus elke fout in een handler laat de test mislukken.
+
 Messages consumeren
 -------------------
 
-Als je probeert een nieuwe reactie toe te voegen, dan zal de spamchecker niet meer aangeroepen worden. Voeg een ``error_log()`` aanroep toe in de ``getSpamScore()`` methode om dit te bevestigen. In plaats daarvan wacht er een bericht in de queue, klaar om door bepaalde processen te worden geconsumeerd.
+Als je probeert een nieuwe reactie toe te voegen, dan zal de spamchecker niet meer aangeroepen worden. In plaats daarvan wacht er een bericht in de queue, klaar om door bepaalde processen te worden geconsumeerd.
+
+.. index::
+    single: Command;messenger:show
+
+Toon de berichten die in de wachtrij van het ``async`` transport staan om dit te bevestigen:
+
+.. code-block:: terminal
+    :class: ignore
+
+    $ symfony console messenger:show async
+
+Geef het ID van een bericht mee als tweede argument om de details ervan te bekijken.
 
 .. index::
     single: Command;messenger:consume
@@ -397,23 +502,36 @@ Workers op de achtergrond laten draaien
 
 In plaats van de consumer iedere keer te starten en te stoppen als er een reactie wordt geplaatst, willen we dat het proces continu op de achtergrond draait, zonder dat we te veel terminal windows of tabbladen open hebben.
 
-De Symfony CLI kan dit soort background commando's of workers managen door de daemon flag (``-d``) te gebruiken bij het ``run`` commando.
+De Symfony CLI kan zulke achtergrondprocessen, *workers* genoemd, naast de lokale webserver beheren. Ze worden gedeclareerd in het ``.symfony.local.yaml`` bestand in de root van het project, dat al een worker voor het ``async`` transport bevat; haal die uit commentaar:
 
 .. index::
     single: Command;messenger:consume
-    single: Symfony CLI;run -d --watch
+    single: Symfony CLI;Workers
 
-Voer de message consumer opnieuw uit, maar laat hem dit keer in de achtergrond draaien:
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -7,6 +7,6 @@ http:
+     # Processes that automatically run with the server (https://symfony.com/doc/current/setup/symfony_cli.html#configuring-workers)
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+    -    #messenger_consume_async:
+    -    #    cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    -    #    watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+    +    messenger_consume_async:
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+De ``watch`` optie vertelt de Symfony CLI dat het commando opnieuw moet worden gestart wanneer er een wijziging op het bestandssysteem in de ``config/``, ``src/``, ``templates/``, of ``vendor/`` directories optreedt.
+
+Herstart de webserver om de worker samen met de webserver te starten:
 
 .. code-block:: terminal
 
-    $ symfony run -d --watch=config,src,templates,vendor/composer/installed.json symfony console messenger:consume async -vv
-
-De ``--watch`` optie vertelt Symfony dat het commando opnieuw moet worden gestart wanneer er een wijziging op het bestandssysteem in de ``config/``, ``src/``, ``templates/``, of ``vendor/`` directories optreedt.
-
-.. note::
-
-    Gebruik ``-vv`` niet, anders zie je dubbele berichten in ``server:log`` (gelogde berichten en console berichten).
+    $ symfony server:stop
+    $ symfony server:start -d
 
 Als de consumer om de een of andere reden stopt met werken (geheugenlimiet, bug, ....), dan wordt deze automatisch opnieuw opgestart. En als de consumer te snel faalt, dan geeft de Symfony CLI het op.
 
@@ -438,15 +556,13 @@ Gebruik het ``server:status`` commando om een lijst te maken van alle workers di
 
     $ symfony server:status
 
-    Web server listening on https://127.0.0.1:8000
-      Command symfony console messenger:consume async running with PID 15774 (watching config/, src/, templates/)
+    Local Web Server
+        Listening on https://127.0.0.1:8000
 
-Om een worker te stoppen, stop je de webserver of kill je de PID die door het ``server:status`` commando wordt teruggegeven:
+    Workers
+        PID 15774: symfony console messenger:consume async (watching config/, src/, templates/, vendor/composer/installed.json)
 
-.. code-block:: terminal
-    :class: ignore
-
-    $ kill 15774
+De workers stoppen samen met de webserver.
 
 Mislukte berichten opnieuw proberen
 -----------------------------------
@@ -457,31 +573,25 @@ Messenger heeft een retry mechanisme voor het geval er een exception optreedt ti
 
 .. code-block:: yaml
     :caption: config/packages/messenger.yaml
-    :emphasize-lines: 3,12-15
+    :emphasize-lines: 2,7-9
     :class: ignore
 
-    framework:
-        messenger:
-            failure_transport: failed
+    messenger:
+        failure_transport: failed
 
-            transports:
-                # https://symfony.com/doc/current/messenger.html#transport-configuration
-                async:
-                    dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                    options:
-                        use_notify: true
-                        check_delayed_interval: 1000
-                    retry_strategy:
-                        max_retries: 3
-                        multiplier: 2
-                failed: 'doctrine://default?queue_name=failed'
-                # sync: 'sync://'
+        transports:
+            # https://symfony.com/doc/current/messenger.html#transport-configuration
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            failed:
+                dsn: 'doctrine://default?queue_name=failed'
+                sign: true
+            # sync: 'sync://'
 
 .. index::
     single: Command;messenger:failed:show
     single: Command;messenger:failed:retry
 
-Als er zich een probleem voordoet bij het afhandelen van een bericht, dan zal de consumer dit 3 maal opnieuw proberen voordat deze het opgeeft. Maar in plaats van het bericht te verwijderen, zal het bericht permanent worden opgeslagen in de ``failed`` queue, die gebruik maakt van een andere database tabel.
+Als er zich een probleem voordoet bij het afhandelen van een bericht, dan zal de consumer dit 3 maal opnieuw proberen (de standaard retry-strategie) voordat deze het opgeeft. Maar in plaats van het bericht te verwijderen, zal het bericht permanent worden opgeslagen in de ``failed`` queue. De ``sign`` optie laat Messenger deze berichten ondertekenen, zodat een bericht dat gewijzigd werd terwijl het in de database wachtte, wordt geweigerd.
 
 Inspecteer de mislukte berichten en probeer ze opnieuw aan te bieden via de volgende commando's:
 
@@ -514,6 +624,10 @@ Om berichten van PostgreSQL te consumeren, moeten we het ``messenger:consume`` c
 
 Net als bij de Symfony CLI, beheert Upsun de restarts en logs.
 
+.. tip::
+
+    Een reactie op spam controleren komt vooral neer op wachten op het antwoord van het AI-model. Om meerdere berichten tegelijk in één worker af te handelen, installeer je de ``amphp/parallel`` package en voeg je de ``--concurrency=4`` optie toe aan het ``messenger:consume`` commando.
+
 .. index::
     single: Symfony CLI;cloud:log
 
@@ -522,7 +636,7 @@ Om logs voor een worker te krijgen, gebruik:
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony cloud:log --worker=messages all
+    $ symfony cloud:log --worker=messenger all
 
 .. sidebar:: Verder gaan
 

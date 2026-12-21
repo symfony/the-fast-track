@@ -32,6 +32,8 @@ Wanneer er een probleem is met jouw code, zie je een foutpagina zoals de volgend
     :align: center
     :figclass: with-browser
 
+De pagina richt zich op jouw eigen code: de stack trace verbergt de frames van de third-party packages totdat je erom vraagt. En wanneer je hulp nodig hebt, kopieert de "Copy as text"-knop de foutmelding, de stack trace en de logs, klaar om in een bugrapport of in een gesprek met een AI-assistent geplakt te worden.
+
 Neem de tijd om rond te klikken door de informatie van de Symfony-profiler.
 
 .. index::
@@ -125,6 +127,18 @@ In de ontwikkelomgeving, wanneer een exception wordt getriggerd, geeft Symfony e
     +xdebug.file_link_format=vscode://file/%f:%l
 
 Gekoppelde bestanden zijn niet beperkt tot fouten. De controller in de web debug toolbar wordt bijvoorbeeld klikbaar na het configureren van de IDE.
+
+Jouw IDE kan je ook helpen met de configuratiebestanden. Elk bestand onder ``config/packages/`` begint met een commentaar dat verwijst naar ``config/schema.json``, een JSON-schema dat Symfony genereert op basis van alle geïnstalleerde packages:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+Met de YAML-extensie geïnstalleerd leest Visual Studio Code dit schema om optienamen automatisch aan te vullen, hun documentatie te tonen en ongeldige waarden te markeren.
 
 Problemen oplossen in productie
 -------------------------------

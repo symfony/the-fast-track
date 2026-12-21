@@ -171,7 +171,7 @@ In plaats van een e-mail te sturen via de ``MailerInterface``, om de admin op de
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-De ``getAdminRecipients()`` method retourneert de admin-ontvangers zoals geconfigureerd in de notifier; werk dit nu bij om jouw eigen e-mailadres toe te voegen:
+De ``AdminRecipientsProviderInterface`` service retourneert de admin-ontvangers zoals geconfigureerd in de notifier; werk dit nu bij om jouw eigen e-mailadres toe te voegen:
 
 .. code-block:: diff
     :caption: patch_file
