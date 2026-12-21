@@ -32,6 +32,8 @@ Wann immer es ein Problem mit Deinem Code gibt, siehst Du eine Fehlerseite wie d
     :align: center
     :figclass: with-browser
 
+Die Seite konzentriert sich auf Deinen eigenen Code: Der Stack Trace blendet die Frames der Pakete von Drittanbietern aus, bis Du sie anforderst. Und wenn Du Hilfe brauchst, kopiert der Button "Copy as text" den Fehler, seinen Stack Trace und die Logs, bereit zum Einfügen in einen Bug-Report oder in eine Unterhaltung mit einem KI-Assistenten.
+
 Nimm Dir etwas Zeit, um die Informationen im Symfony Profiler zu erkunden.
 
 .. index::
@@ -125,6 +127,18 @@ Wenn in der Development-Environment (Entwicklungsumgebung) eine Exception ausgel
     +xdebug.file_link_format=vscode://file/%f:%l
 
 Dateien sind nicht nur bei Exceptions verlinkt - so wird beispielsweise auch der Controller in der Web-Debug-Toolbar nach der Konfiguration der IDE anklickbar.
+
+Deine IDE kann Dir auch bei den Konfigurationsdateien helfen. Jede Datei unter ``config/packages/`` beginnt mit einem Kommentar, der auf ``config/schema.json`` verweist, ein JSON-Schema, das Symfony aus allen installierten Paketen generiert:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+Mit installierter YAML-Erweiterung liest Visual Studio Code dieses Schema, um Optionsnamen automatisch zu vervollständigen, ihre Dokumentation anzuzeigen und ungültige Werte zu markieren.
 
 Debuggen im Produktivsystem
 ---------------------------
