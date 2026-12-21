@@ -69,7 +69,7 @@ Scriviamo un primo test per lo scenario in cui l'API restituisce un errore:
          }
      }
 
-La classe ``InMemoryPlatform`` implementa l'interfaccia della piattaforma senza chiamare alcuna API esterna. Dato un callable, può simulare qualsiasi comportamento, inclusi i fallimenti. La avvolgiamo in un vero ``Agent``, in modo che la logica dello ``SpamChecker`` sia testata davvero.
+La classe ``MockPlatformFactory`` crea una piattaforma che non chiama mai alcuna API esterna: restituisce la risposta fornita oppure, dato un callable, può simulare qualsiasi comportamento, inclusi i fallimenti. La avvolgiamo in un vero ``Agent``, in modo che la logica dello ``SpamChecker`` sia testata davvero.
 
 Quando il modello non è disponibile, i commenti devono arrivare a un moderatore umano: il punteggio atteso è ``1``.
 
