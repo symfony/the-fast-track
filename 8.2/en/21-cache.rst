@@ -346,7 +346,7 @@ This strategy does not work well if you only want to invalidate some URLs or if 
                      # where to redirect after logout
     --- i/src/Controller/AdminController.php
     +++ w/src/Controller/AdminController.php
-    @@ -8,6 +8,8 @@ use Doctrine\ORM\EntityManagerInterface;
+    @@ -9,6 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
      use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
      use Symfony\Component\HttpFoundation\Request;
      use Symfony\Component\HttpFoundation\Response;
@@ -354,7 +354,7 @@ This strategy does not work well if you only want to invalidate some URLs or if 
     +use Symfony\Component\HttpKernel\KernelInterface;
      use Symfony\Component\Messenger\MessageBusInterface;
      use Symfony\Component\Routing\Attribute\Route;
-     use Symfony\Component\Workflow\WorkflowInterface;
+     use Twig\Environment;
     @@ -47,4 +49,16 @@ class AdminController extends AbstractController
                  'comment' => $comment,
              ]));
@@ -426,8 +426,8 @@ The two routes in the admin controller have the same ``/admin`` prefix. Instead 
 
     --- i/src/Controller/AdminController.php
     +++ w/src/Controller/AdminController.php
-    @@ -15,6 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
-     use Symfony\Component\Workflow\WorkflowInterface;
+    @@ -15,6 +15,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
+     use Symfony\Component\Routing\Attribute\Route;
      use Twig\Environment;
 
     +#[Route('/admin')]
@@ -440,7 +440,7 @@ The two routes in the admin controller have the same ``/admin`` prefix. Instead 
 
     -    #[Route('/admin/comment/review/{id}', name: 'review_comment')]
     +    #[Route('/comment/review/{id}', name: 'review_comment')]
-         public function reviewComment(Request $request, Comment $comment, WorkflowInterface $commentStateMachine): Response
+         public function reviewComment(Request $request, Comment $comment, CommentWorkflow $commentWorkflow): Response
          {
              $accepted = !$request->query->get('reject');
     @@ -50,7 +51,7 @@ class AdminController extends AbstractController

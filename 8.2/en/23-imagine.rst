@@ -10,40 +10,34 @@ Let's add a new ``ready`` state and an ``optimize`` transition:
 .. code-block:: diff
     :caption: patch_file
 
-    --- i/config/packages/workflow.yaml
-    +++ w/config/packages/workflow.yaml
-    @@ -16,6 +16,7 @@ framework:
-                     - potential_spam
-                     - spam
-                     - rejected
-    +                - ready
-                     - published
-                 transitions:
-                     accept:
-    @@ -29,13 +30,16 @@ framework:
-                         to:   spam
-                     publish:
-                         from: potential_spam
-    -                    to:   published
-    +                    to:   ready
-                     reject:
-                         from: potential_spam
-                         to:   rejected
-                     publish_ham:
-                         from: ham
-    -                    to:   published
-    +                    to:   ready
-                     reject_ham:
-                         from: ham
-                         to:   rejected
-    +                optimize:
-    +                    from: ready
-    +                    to:   published
+    --- i/src/Workflow/CommentWorkflow.php
+    +++ w/src/Workflow/CommentWorkflow.php
+    @@ -21,15 +21,18 @@ class CommentWorkflow
+         #[Transition(from: 'submitted', to: 'spam')]
+         public const REJECT_SPAM = 'reject_spam';
+
+    -    #[Transition(from: 'potential_spam', to: 'published')]
+    +    #[Transition(from: 'potential_spam', to: 'ready')]
+         public const PUBLISH = 'publish';
+
+         #[Transition(from: 'potential_spam', to: 'rejected')]
+         public const REJECT = 'reject';
+
+    -    #[Transition(from: 'ham', to: 'published')]
+    +    #[Transition(from: 'ham', to: 'ready')]
+         public const PUBLISH_HAM = 'publish_ham';
+
+         #[Transition(from: 'ham', to: 'rejected')]
+         public const REJECT_HAM = 'reject_ham';
+    +
+    +    #[Transition(from: 'ready', to: 'published')]
+    +    public const OPTIMIZE = 'optimize';
+     }
 
 .. index::
     single: Command;workflow:dump
 
-Generate a visual representation of the new workflow configuration to validate that it describes what we want:
+Generate a visual representation of the new workflow definition to validate that it describes what we want:
 
 .. code-block:: terminal
     :class: ignore
@@ -125,7 +119,7 @@ Modify the workflow to handle the new state:
      use App\Repository\CommentRepository;
      use App\SpamChecker;
     @@ -25,6 +26,8 @@ class CommentMessageHandler
-             private WorkflowInterface $commentStateMachine,
+             private CommentWorkflow $commentWorkflow,
              private MailerInterface $mailer,
              #[Autowire('%admin_email%')] private string $adminEmail,
     +        private ImageOptimizer $imageOptimizer,
@@ -137,11 +131,11 @@ Modify the workflow to handle the new state:
                      ->to($this->adminEmail)
                      ->context(['comment' => $comment])
                  );
-    +        } elseif ($this->commentStateMachine->can($comment, 'optimize')) {
+    +        } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
     +            if ($comment->getPhotoFilename()) {
     +                $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
     +            }
-    +            $this->commentStateMachine->apply($comment, 'optimize');
+    +            $this->commentWorkflow->apply($comment, CommentWorkflow::OPTIMIZE);
     +            $this->entityManager->flush();
              } elseif ($this->logger) {
                  $this->logger->debug('Dropping comment message', ['comment' => $comment->getId(), 'state' => $comment->getState()]);

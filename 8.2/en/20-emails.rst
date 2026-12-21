@@ -42,8 +42,8 @@ In the message handler, let's replace the auto-validation logic:
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -7,6 +7,9 @@ use App\Repository\CommentRepository;
-     use App\SpamChecker;
+    @@ -8,6 +8,9 @@ use App\SpamChecker;
+     use App\Workflow\CommentWorkflow;
      use Doctrine\ORM\EntityManagerInterface;
      use Psr\Log\LoggerInterface;
     +use Symfony\Bridge\Twig\Mime\NotificationEmail;
@@ -51,11 +51,11 @@ In the message handler, let's replace the auto-validation logic:
     +use Symfony\Component\Mailer\MailerInterface;
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
      use Symfony\Component\Messenger\MessageBusInterface;
-     use Symfony\Component\Workflow\WorkflowInterface;
+
     @@ -20,6 +23,8 @@ class CommentMessageHandler
              private CommentRepository $commentRepository,
              private MessageBusInterface $bus,
-             private WorkflowInterface $commentStateMachine,
+             private CommentWorkflow $commentWorkflow,
     +        private MailerInterface $mailer,
     +        #[Autowire('%admin_email%')] private string $adminEmail,
              private ?LoggerInterface $logger = null,
@@ -64,8 +64,8 @@ In the message handler, let's replace the auto-validation logic:
     @@ -42,8 +47,13 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-             } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
-    -            $this->commentStateMachine->apply($comment, $this->commentStateMachine->can($comment, 'publish') ? 'publish' : 'publish_ham');
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+    -            $this->commentWorkflow->apply($comment, $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) ? CommentWorkflow::PUBLISH : CommentWorkflow::PUBLISH_HAM);
     -            $this->entityManager->flush();
     +            $this->mailer->send((new NotificationEmail())
     +                ->subject('New comment posted')
@@ -192,13 +192,13 @@ The ``review_comment`` route does not exist yet, let's create an admin controlle
 
     use App\Entity\Comment;
     use App\Message\CommentMessage;
+    use App\Workflow\CommentWorkflow;
     use Doctrine\ORM\EntityManagerInterface;
     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
     use Symfony\Component\HttpFoundation\Request;
     use Symfony\Component\HttpFoundation\Response;
     use Symfony\Component\Messenger\MessageBusInterface;
     use Symfony\Component\Routing\Attribute\Route;
-    use Symfony\Component\Workflow\WorkflowInterface;
     use Twig\Environment;
 
     class AdminController extends AbstractController
@@ -211,19 +211,19 @@ The ``review_comment`` route does not exist yet, let's create an admin controlle
         }
 
         #[Route('/admin/comment/review/{id}', name: 'review_comment')]
-        public function reviewComment(Request $request, Comment $comment, WorkflowInterface $commentStateMachine): Response
+        public function reviewComment(Request $request, Comment $comment, CommentWorkflow $commentWorkflow): Response
         {
             $accepted = !$request->query->get('reject');
 
-            if ($commentStateMachine->can($comment, 'publish')) {
-                $transition = $accepted ? 'publish' : 'reject';
-            } elseif ($commentStateMachine->can($comment, 'publish_ham')) {
-                $transition = $accepted ? 'publish_ham' : 'reject_ham';
+            if ($commentWorkflow->can($comment, CommentWorkflow::PUBLISH)) {
+                $transition = $accepted ? CommentWorkflow::PUBLISH : CommentWorkflow::REJECT;
+            } elseif ($commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+                $transition = $accepted ? CommentWorkflow::PUBLISH_HAM : CommentWorkflow::REJECT_HAM;
             } else {
                 return new Response('Comment already reviewed or not in the right state.');
             }
 
-            $commentStateMachine->apply($comment, $transition);
+            $commentWorkflow->apply($comment, $transition);
             $this->entityManager->flush();
 
             if ($accepted) {

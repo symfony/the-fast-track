@@ -124,13 +124,14 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -4,15 +4,15 @@ namespace App\MessageHandler;
+    @@ -4,16 +4,16 @@ namespace App\MessageHandler;
 
      use App\ImageOptimizer;
      use App\Message\CommentMessage;
     +use App\Notification\CommentReviewNotification;
      use App\Repository\CommentRepository;
      use App\SpamChecker;
+     use App\Workflow\CommentWorkflow;
      use Doctrine\ORM\EntityManagerInterface;
      use Psr\Log\LoggerInterface;
     -use Symfony\Bridge\Twig\Mime\NotificationEmail;
@@ -139,13 +140,13 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
      use Symfony\Component\Messenger\MessageBusInterface;
     +use Symfony\Component\Notifier\NotifierInterface;
-     use Symfony\Component\Workflow\WorkflowInterface;
 
      #[AsMessageHandler]
+     class CommentMessageHandler
     @@ -24,8 +24,7 @@ class CommentMessageHandler
              private CommentRepository $commentRepository,
              private MessageBusInterface $bus,
-             private WorkflowInterface $commentStateMachine,
+             private CommentWorkflow $commentWorkflow,
     -        private MailerInterface $mailer,
     -        #[Autowire('%admin_email%')] private string $adminEmail,
     +        private NotifierInterface $notifier,
@@ -155,7 +156,7 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
     @@ -50,13 +49,7 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-             } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
     -            $this->mailer->send((new NotificationEmail())
     -                ->subject('New comment posted')
     -                ->htmlTemplate('emails/comment_notification.html.twig')
@@ -164,7 +165,7 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
     -                ->context(['comment' => $comment])
     -            );
     +            $this->notifier->send(new CommentReviewNotification($comment), ...$this->notifier->getAdminRecipients());
-             } elseif ($this->commentStateMachine->can($comment, 'optimize')) {
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
@@ -414,11 +415,11 @@ It is now a matter of tracking changes backward. First, update the message handl
     @@ -49,7 +49,8 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-             } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
     -            $this->notifier->send(new CommentReviewNotification($comment), ...$this->notifier->getAdminRecipients());
     +            $notification = new CommentReviewNotification($comment, $message->getReviewUrl());
     +            $this->notifier->send($notification, ...$this->notifier->getAdminRecipients());
-             } elseif ($this->commentStateMachine->can($comment, 'optimize')) {
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
@@ -454,14 +455,14 @@ Finally, update the controllers to generate the review URL and pass it in the co
 
     --- i/src/Controller/AdminController.php
     +++ w/src/Controller/AdminController.php
-    @@ -12,6 +12,7 @@ use Symfony\Component\HttpKernel\HttpCache\StoreInterface;
+    @@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\HttpCache\StoreInterface;
      use Symfony\Component\HttpKernel\KernelInterface;
      use Symfony\Component\Messenger\MessageBusInterface;
      use Symfony\Component\Routing\Attribute\Route;
     +use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-     use Symfony\Component\Workflow\WorkflowInterface;
      use Twig\Environment;
 
+     #[Route('/admin')]
     @@ -42,7 +43,8 @@ class AdminController extends AbstractController
              $this->entityManager->flush();
 
