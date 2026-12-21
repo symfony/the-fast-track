@@ -291,12 +291,7 @@ Configure a limiter that accepts at most 5 comments per hour from the same clien
             limit: 5
             interval: '1 hour'
 
-    when@test:
-        rate_limiter:
-            comment_submission:
-                limit: 1000
-
-Automated tests legitimately submit many comments in a short period of time, so the limit is raised for the ``test`` environment.
+Automated tests submit comments too, but they do not need a higher limit: Symfony resets the rate limiters after each test.
 
 Enforce the limiter on comment submissions with the ``#[RateLimit]`` attribute; by default, it identifies clients by their IP address:
 
