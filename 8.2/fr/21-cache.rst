@@ -68,7 +68,7 @@ Pour tester la stratégie de cache HTTP, activez le reverse proxy HTTP de Symfon
     +            enabled: true
     +            cache_status: 'Symfony'
 
-En plus d'être un véritable reverse proxy HTTP, le reverse proxy HTTP de Symfony (via la classe ``HttpCache``) ajoute quelques informations de débogage sous forme d'en-têtes HTTP. Cela aide grandement à valider les en-têtes de cache que nous avons définis.
+En plus d'être un véritable reverse proxy HTTP, le reverse proxy HTTP de Symfony (via la classe ``HttpCache``) ajoute quelques informations de débogage sous forme d'en-têtes HTTP. Cela aide grandement à valider les en-têtes de cache que nous avons définis. L'option ``cache_status`` active aussi l'en-tête standard ``Cache-Status``, qui indique comment un cache a traité la requête ; les reverse proxies et les CDN utilisent le même en-tête.
 
 Vérifiez sur la page d'accueil :
 
@@ -94,9 +94,9 @@ Vérifiez sur la page d'accueil :
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-Pour la toute première requête, le serveur de cache vous indique que c'était un ``miss`` et qu'il a exécuté une action de ``store`` pour mettre la réponse en cache. Vérifiez l'en-tête ``cache-control`` pour voir la stratégie de cache configurée.
+Pour la toute première requête, le serveur de cache vous indique que la requête a été transmise à l'application à cause d'un ``miss`` du cache et que la réponse a été stockée (``stored``) ; l'en-tête de débogage ``x-symfony-cache`` dit la même chose. Vérifiez l'en-tête ``cache-control`` pour voir la stratégie de cache configurée.
 
-Pour les prochaines demandes, la réponse est mise en cache (l'``age`` a également été mis à jour) :
+Pour les prochaines demandes, la réponse provient du cache : c'est un ``hit``, encore valide pendant 3457 secondes (l'``age`` a également été mis à jour) :
 
 .. code-block:: text
     :class: ignore
