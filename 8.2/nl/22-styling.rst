@@ -60,9 +60,9 @@ We zijn nu klaar om de applicatie te stylen. Download het archief en pak het uit
 
 .. code-block:: terminal
 
-    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.1.zip', 'guestbook-8.1.zip');"
-    $ unzip -o guestbook-8.1.zip
-    $ rm guestbook-8.1.zip
+    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.2.zip', 'guestbook-8.2.zip');"
+    $ unzip -o guestbook-8.2.zip
+    $ rm guestbook-8.2.zip
 
 Bekijk de templates, je leert misschien een trucje of twee over Twig.
 

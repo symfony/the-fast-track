@@ -97,8 +97,8 @@ Doctrine может по-разному манипулировать объек�
 .. code-block:: diff
     :caption: patch_file
 
-    --- i/migrations/Version00000000000000.php
-    +++ w/migrations/Version00000000000000.php
+    --- i/src/Migrations/Version00000000000000.php
+    +++ w/src/Migrations/Version00000000000000.php
     @@ -20,7 +20,9 @@ final class Version00000000000000 extends AbstractMigration
          public function up(Schema $schema): void
          {

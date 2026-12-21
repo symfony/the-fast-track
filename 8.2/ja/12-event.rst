@@ -153,9 +153,9 @@ Maker バンドルを使ってリスナーを生成しましょう:
     +        return $this->findBy([], ['year' => 'ASC', 'city' => 'ASC']);
     +    }
     +
-         //    /**
-         //     * @return Conference[] Returns an array of Conference objects
-         //     */
+     //    /**
+     //     * @return Conference[] Returns an array of Conference objects
+     //     */
 
 最後のステップとして、Webサイトが次のようになっているか見てみてください:
 

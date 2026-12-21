@@ -60,7 +60,7 @@ Symfony とSymfonyコミュニティに関連したプロジェクトが良い�
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony new --version=8.1-1 --book guestbook
+    $ symfony new --version=8.2-1 --book guestbook
 
 このリポジトリは、この書籍のコードがすべて含まれています。
 

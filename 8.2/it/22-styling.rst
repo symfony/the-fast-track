@@ -60,9 +60,9 @@ Ora siamo pronti per impostare lo stile dell'applicazione. Scarichiamo ed estrai
 
 .. code-block:: terminal
 
-    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.1.zip', 'guestbook-8.1.zip');"
-    $ unzip -o guestbook-8.1.zip
-    $ rm guestbook-8.1.zip
+    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.2.zip', 'guestbook-8.2.zip');"
+    $ unzip -o guestbook-8.2.zip
+    $ rm guestbook-8.2.zip
 
 Date un'occhiata ai template, potreste imparare un paio di trucchi su Twig.
 

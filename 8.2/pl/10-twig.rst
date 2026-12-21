@@ -319,9 +319,9 @@ Stwórz metodę ``getCommentPaginator()`` w repozytorium komentarzy, która zwr�
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 Aby ułatwić testowanie, ustaliliśmy maksymalną liczbę komentarzy na stronę na 2 wpisy.
 

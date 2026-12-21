@@ -319,9 +319,9 @@ Maak een ``getCommentPaginator()`` methode in de Comment Repository die een Comm
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 We hebben het maximaal aantal reacties per pagina ingesteld op 2 om het testen te vergemakkelijken.
 

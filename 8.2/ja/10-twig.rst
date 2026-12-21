@@ -319,9 +319,9 @@ Webサイト上のすべてのページは同じ *レイアウト* を共有し�
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 テストを簡単にするため、ページあたりのコメント最大数を2に設定しました。
 

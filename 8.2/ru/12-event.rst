@@ -153,9 +153,9 @@
     +        return $this->findBy([], ['year' => 'ASC', 'city' => 'ASC']);
     +    }
     +
-         //    /**
-         //     * @return Conference[] Returns an array of Conference objects
-         //     */
+     //    /**
+     //     * @return Conference[] Returns an array of Conference objects
+     //     */
 
 В конце этого шага сайт должен выглядеть следующим образом:
 

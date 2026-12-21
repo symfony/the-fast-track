@@ -173,7 +173,7 @@ Même si les champs de formulaire sont configurés en fonction de leur modèle a
                  ->add('text')
     -            ->add('email')
     -            ->add('createdAt', null, [
-    -                'widget' => 'single_text',
+    -                'widget' => 'single_text'
     +            ->add('email', EmailType::class)
     +            ->add('photo', FileType::class, [
     +                'required' => false,
@@ -189,7 +189,7 @@ Même si les champs de formulaire sont configurés en fonction de leur modèle a
     -            ])
     -        ;
     +            ->add('submit', SubmitType::class)
-    +       ;
+    +        ;
          }
 
          public function configureOptions(OptionsResolver $resolver): void

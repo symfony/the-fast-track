@@ -49,7 +49,7 @@ Tester le SpamChecker est un défi car nous ne voulons certainement pas utiliser
      use PHPUnit\Framework\TestCase;
     +use Symfony\AI\Agent\Agent;
     +use Symfony\AI\Platform\Exception\RuntimeException;
-    +use Symfony\AI\Platform\Test\InMemoryPlatform;
+    +use Symfony\AI\Platform\Test\MockPlatformFactory;
 
      class SpamCheckerTest extends TestCase
      {
@@ -62,8 +62,8 @@ Tester le SpamChecker est un défi car nous ne voulons certainement pas utiliser
     +        $comment->setEmail('fabien@example.com');
     +        $comment->setText('Such a nice conference!');
     +
-    +        $platform = new InMemoryPlatform(fn () => throw new RuntimeException('The model is down.'));
-    +        $checker = new SpamChecker(new Agent($platform, 'gpt-5-mini'));
+    +        $platform = MockPlatformFactory::createPlatform(fn () => throw new RuntimeException('The model is down.'));
+    +        $checker = new SpamChecker(new Agent($platform, 'gpt-6-luna'));
     +
     +        $this->assertSame(1, $checker->getSpamScore($comment, []));
          }
@@ -112,8 +112,8 @@ Ajoutons des tests pour les cas qui fonctionnent :
     +        $comment->setEmail('fabien@example.com');
     +        $comment->setText('Such a nice conference!');
     +
-    +        $platform = new InMemoryPlatform($answer);
-    +        $checker = new SpamChecker(new Agent($platform, 'gpt-5-mini'));
+    +        $platform = MockPlatformFactory::createPlatform($answer);
+    +        $checker = new SpamChecker(new Agent($platform, 'gpt-6-luna'));
     +
     +        $this->assertSame($expectedScore, $checker->getSpamScore($comment, []));
     +    }

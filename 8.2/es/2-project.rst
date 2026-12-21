@@ -60,7 +60,7 @@ Clona el `repositorio del libro de visitas`_ en algún lugar de tu equipo local:
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony new --version=8.1-1 --book guestbook
+    $ symfony new --version=8.2-1 --book guestbook
 
 Este repositorio contiene todo el código que aparece en el libro.
 

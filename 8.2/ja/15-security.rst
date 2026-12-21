@@ -36,12 +36,12 @@ Symfony のセキュリティ認証システムで ``Admin`` エンティティ�
 
 .. code-block:: diff
     :class: ignore
-    :emphasize-lines: 11,12,20
+    :emphasize-lines: 11,12,21
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -5,14 +5,18 @@ security:
-             Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+    @@ -6,7 +6,11 @@ security:
+
          # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
          providers:
     -        users_in_memory: { memory: null }
@@ -50,17 +50,18 @@ Symfony のセキュリティ認証システムで ``Admin`` エンティティ�
     +            entity:
     +                class: App\Entity\Admin
     +                property: username
+
          firewalls:
              dev:
-                 pattern: ^/(_(profiler|wdt)|css|images|js)/
+    @@ -15,7 +19,7 @@ security:
                  security: false
              main:
                  lazy: true
     -            provider: users_in_memory
     +            provider: app_user_provider
+                 user_checker_on_refresh: true
 
-                 # activate different ways to authenticate
-                 # https://symfony.com/doc/current/security.html#the-firewall
+                 # Activate different ways to authenticate:
 
 Symfony にパスワードをハッシュ化するのに一番有効なアルゴリズムを選択させましょう（これは時が経つと変更されていくものです）。
 
@@ -152,16 +153,14 @@ Symfony にパスワードをハッシュ化するのに一番有効なアルゴ
 
 .. code-block:: diff
     :class: ignore
-    :emphasize-lines: 9
+    :emphasize-lines: 7
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -15,7 +15,15 @@ security:
-                 security: false
-             main:
+    @@ -21,6 +21,14 @@ security:
                  lazy: true
-    -            provider: users_in_memory
-    +            provider: app_user_provider
+                 provider: app_user_provider
+                 user_checker_on_refresh: true
     +            form_login:
     +                login_path: app_login
     +                check_path: app_login
@@ -171,7 +170,7 @@ Symfony にパスワードをハッシュ化するのに一番有効なアルゴ
     +                # where to redirect after logout
     +                # target: app_any_route
 
-                 # activate different ways to authenticate
+                 # Activate different ways to authenticate:
                  # https://symfony.com/doc/current/security.html#the-firewall
 
 .. index::

@@ -319,9 +319,9 @@ Creare un metodo ``getCommentPaginator()`` nel repository dei commenti che resti
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 Abbiamo impostato il numero massimo di commenti per pagina a 2 per facilitare i test.
 

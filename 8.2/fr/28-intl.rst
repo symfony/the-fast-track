@@ -146,7 +146,7 @@ Pour permettre aux internautes de passer de la locale par défaut ``en`` à une 
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -34,6 +34,16 @@
+    @@ -36,6 +36,16 @@
                                          Admin
                                      </a>
                                  </li>
@@ -177,7 +177,7 @@ Modifiez le template pour afficher le nom de la locale actuelle au lieu du nom "
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -206,7 +206,7 @@ Selon la locale, le nom de la locale n'est pas toujours en majuscule. Pour gére
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -238,7 +238,7 @@ Traduire chaque phrase d'un gros site web peut être fastidieux, mais heureuseme
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -20,7 +20,7 @@
+    @@ -22,7 +22,7 @@
                  <nav class="navbar navbar-expand-xl navbar-light bg-light">
                      <div class="container mt-4 mb-3">
                          <a class="navbar-brand me-4 pr-2" href="{{ path('homepage') }}">
@@ -271,15 +271,12 @@ Traduire chaque phrase d'un gros site web peut être fastidieux, mais heureuseme
 Le filtre Twig ``trans`` recherche une traduction pour la valeur donnée dans la locale courante. Si celle-ci n'est pas trouvée, il utilise la *locale par défaut*, telle que configurée dans ``config/packages/translation.yaml`` :
 
 .. code-block:: yaml
+    :caption: config/packages/translation.yaml
     :class: ignore
-    :emphasize-lines: 2
 
-    framework:
-        default_locale: en
-        translator:
-            default_path: '%kernel.project_dir%/translations'
-            fallbacks:
-                - en
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Notez que l'"onglet" de traduction de la web debug toolbar est devenu rouge :
 

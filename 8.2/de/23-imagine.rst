@@ -10,35 +10,38 @@ Lass uns einen neuen ``ready``-Zustand und einen ``optimize``-Übergang hinzufü
 .. code-block:: diff
     :caption: patch_file
 
-    --- i/config/packages/workflow.yaml
-    +++ w/config/packages/workflow.yaml
-    @@ -16,6 +16,7 @@ framework:
-                     - potential_spam
-                     - spam
-                     - rejected
-    +                - ready
-                     - published
-                 transitions:
-                     accept:
-    @@ -29,13 +30,16 @@ framework:
-                         to:   spam
-                     publish:
-                         from: potential_spam
-    -                    to:   published
-    +                    to:   ready
-                     reject:
-                         from: potential_spam
-                         to:   rejected
-                     publish_ham:
-                         from: ham
-    -                    to:   published
-    +                    to:   ready
-                     reject_ham:
-                         from: ham
-                         to:   rejected
-    +                optimize:
-    +                    from: ready
-    +                    to:   published
+    --- i/src/Enum/CommentState.php
+    +++ w/src/Enum/CommentState.php
+    @@ -9,5 +9,6 @@ enum CommentState: string
+         case PotentialSpam = 'potential_spam';
+         case Spam = 'spam';
+         case Rejected = 'rejected';
+    +    case Ready = 'ready';
+         case Published = 'published';
+     }
+    --- i/src/Workflow/CommentWorkflow.php
+    +++ w/src/Workflow/CommentWorkflow.php
+    @@ -22,15 +22,18 @@ class CommentWorkflow
+         #[Transition(from: CommentState::Submitted, to: CommentState::Spam)]
+         public const REJECT_SPAM = 'reject_spam';
+
+    -    #[Transition(from: CommentState::PotentialSpam, to: CommentState::Published)]
+    +    #[Transition(from: CommentState::PotentialSpam, to: CommentState::Ready)]
+         public const PUBLISH = 'publish';
+
+         #[Transition(from: CommentState::PotentialSpam, to: CommentState::Rejected)]
+         public const REJECT = 'reject';
+
+    -    #[Transition(from: CommentState::Ham, to: CommentState::Published)]
+    +    #[Transition(from: CommentState::Ham, to: CommentState::Ready)]
+         public const PUBLISH_HAM = 'publish_ham';
+
+         #[Transition(from: CommentState::Ham, to: CommentState::Rejected)]
+         public const REJECT_HAM = 'reject_ham';
+    +
+    +    #[Transition(from: CommentState::Ready, to: CommentState::Published)]
+    +    public const OPTIMIZE = 'optimize';
+     }
 
 .. index::
     single: Command;workflow:dump
@@ -63,7 +66,7 @@ Die Bildoptimierungen werden mittels `GD`_ (überprüfe, ob Deine lokale PHP-Ins
 
 .. code-block:: terminal
 
-    $ symfony composer req "imagine/imagine:^1.5"
+    $ symfony composer req "imagine/imagine:^1.6"
 
 Die Skalierung eines Bildes kann über die folgende Service-Klasse erfolgen:
 
@@ -125,7 +128,7 @@ Einen neuen Schritt zum Workflow hinzufügen
      use App\Repository\CommentRepository;
      use App\SpamChecker;
     @@ -25,6 +26,8 @@ class CommentMessageHandler
-             private WorkflowInterface $commentStateMachine,
+             private CommentWorkflow $commentWorkflow,
              private MailerInterface $mailer,
              #[Autowire('%admin_email%')] private string $adminEmail,
     +        private ImageOptimizer $imageOptimizer,
@@ -137,11 +140,11 @@ Einen neuen Schritt zum Workflow hinzufügen
                      ->to($this->adminEmail)
                      ->context(['comment' => $comment])
                  );
-    +        } elseif ($this->commentStateMachine->can($comment, 'optimize')) {
+    +        } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
     +            if ($comment->getPhotoFilename()) {
     +                $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
     +            }
-    +            $this->commentStateMachine->apply($comment, 'optimize');
+    +            $this->commentWorkflow->apply($comment, CommentWorkflow::OPTIMIZE);
     +            $this->entityManager->flush();
              } elseif ($this->logger) {
                  $this->logger->debug('Dropping comment message', ['comment' => $comment->getId(), 'state' => $comment->getState()]);

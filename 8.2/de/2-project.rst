@@ -60,7 +60,7 @@ Klone das `Gästebuch-Repository`_ irgendwo auf Deinem lokalen Rechner:
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony new --version=8.1-1 --book guestbook
+    $ symfony new --version=8.2-1 --book guestbook
 
 Dieses Repository enthält den gesamten Code aus diesem Buch.
 

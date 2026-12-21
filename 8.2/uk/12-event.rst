@@ -153,9 +153,9 @@ Symfony поставляється з вбудованим компоненто�
     +        return $this->findBy([], ['year' => 'ASC', 'city' => 'ASC']);
     +    }
     +
-         //    /**
-         //     * @return Conference[] Returns an array of Conference objects
-         //     */
+     //    /**
+     //     * @return Conference[] Returns an array of Conference objects
+     //     */
 
 В кінці цього кроку веб-сайт повинен виглядати наступним чином:
 

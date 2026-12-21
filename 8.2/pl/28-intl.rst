@@ -146,7 +146,7 @@ Aby umożliwić użytkownikom przejście z domyślnego kodu języka (ang. locale
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -34,6 +34,16 @@
+    @@ -36,6 +36,16 @@
                                          Admin
                                      </a>
                                  </li>
@@ -177,7 +177,7 @@ Zaktualizuj szablon, aby wyświetlić aktualną nazwę języka zamiast zakodowan
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -206,7 +206,7 @@ W zależności od języka, nazwa nie zawsze jest zapisana wielkimi literami. Do 
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -238,7 +238,7 @@ Tłumaczenie każdego zdania na dużej stronie internetowej może być żmudne, 
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -20,7 +20,7 @@
+    @@ -22,7 +22,7 @@
                  <nav class="navbar navbar-expand-xl navbar-light bg-light">
                      <div class="container mt-4 mb-3">
                          <a class="navbar-brand me-4 pr-2" href="{{ path('homepage') }}">
@@ -271,15 +271,12 @@ Tłumaczenie każdego zdania na dużej stronie internetowej może być żmudne, 
 Filtr ``trans`` biblioteki Twig wyszukuje tłumaczenie podanego tekstu na bieżącą lokalizację. Jeśli nie zostanie znalezione, powróci do wartości z *domyślnej lokalizacji* skonfigurowanej w ``config/packages/translation.yaml``:
 
 .. code-block:: yaml
+    :caption: config/packages/translation.yaml
     :class: ignore
-    :emphasize-lines: 2
 
-    framework:
-        default_locale: en
-        translator:
-            default_path: '%kernel.project_dir%/translations'
-            fallbacks:
-                - en
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Zauważ, że na pasku narzędzi do debugowania zakładka tłumaczeń zmieniła kolor na czerwony:
 

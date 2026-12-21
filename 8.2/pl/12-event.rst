@@ -153,9 +153,9 @@ Sortowanie listy konferencji według roku ułatwi jej przeglądanie. Moglibyśmy
     +        return $this->findBy([], ['year' => 'ASC', 'city' => 'ASC']);
     +    }
     +
-         //    /**
-         //     * @return Conference[] Returns an array of Conference objects
-         //     */
+     //    /**
+     //     * @return Conference[] Returns an array of Conference objects
+     //     */
 
 Na koniec tego etapu strona aplikacji powinna wyglądać następująco:
 

@@ -17,7 +17,7 @@
 
 .. code-block:: terminal
 
-    $ symfony new guestbook --version=8.1 --php=8.5 --webapp --docker --upsun
+    $ symfony new guestbook --version=8.2 --php=8.6 --webapp --docker --upsun
     $ cd guestbook
 
 Эта команда представляет собой обертку над ``Composer``, которая облегчает создание проектов на Symfony. Она использует `заготовку проекта`_, которая включает в себя минимальный набор зависимостей; компоненты Symfony, необходимые практически для любого проекта: консольная утилита и HTTP-абстракция, используемая для создания веб-приложений.

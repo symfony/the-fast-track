@@ -17,7 +17,7 @@ Stwórz nowy projekt Symfony za pomocą narzędzia ``symfony`` CLI, które wcze�
 
 .. code-block:: terminal
 
-    $ symfony new guestbook --version=8.1 --php=8.5 --webapp --docker --upsun
+    $ symfony new guestbook --version=8.2 --php=8.6 --webapp --docker --upsun
     $ cd guestbook
 
 Ta komenda opakowuje (ang. wrap) narzędzie ``Composer``, które ułatwia tworzenie projektów Symfony. Wykorzystuje `szkielet projektu`_, który zawiera minimalną liczbę zależności - komponenty Symfony, które są potrzebne w prawie każdym projekcie: narzędzie konsolowe i abstrakcję HTTP potrzebną do tworzenia aplikacji internetowych.

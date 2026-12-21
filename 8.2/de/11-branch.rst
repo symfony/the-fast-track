@@ -69,12 +69,10 @@ Um Sessions in der Datenbank zu speichern, ändere die ``session.handler_id``-Ko
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -3,7 +3,8 @@ framework:
-         secret: '%env(APP_SECRET)%'
-
+    @@ -6,6 +6,7 @@ framework:
          # Note that the session will be started ONLY if you read or write from it.
-    -    session: true
-    +    session:
+         session:
+             isolate_attributes: true
     +        handler_id: '%env(resolve:DATABASE_URL)%'
 
          #esi: true

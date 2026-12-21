@@ -146,7 +146,7 @@ Om gebruikers in staat te stellen van de standaard ``en`` locale naar een andere
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -34,6 +34,16 @@
+    @@ -36,6 +36,16 @@
                                          Admin
                                      </a>
                                  </li>
@@ -177,7 +177,7 @@ Update de template om de huidige locale naam weer te geven in plaats van de hard
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -206,7 +206,7 @@ Afhankelijk van de locale wordt de localenaam niet altijd met een hoofdletter ge
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -238,7 +238,7 @@ Het vertalen van elke zin op een grote website is een hele klus, maar gelukkig h
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -20,7 +20,7 @@
+    @@ -22,7 +22,7 @@
                  <nav class="navbar navbar-expand-xl navbar-light bg-light">
                      <div class="container mt-4 mb-3">
                          <a class="navbar-brand me-4 pr-2" href="{{ path('homepage') }}">
@@ -271,15 +271,12 @@ Het vertalen van elke zin op een grote website is een hele klus, maar gelukkig h
 De ``trans`` Twig-filter zoekt een vertaling van de gegeven invoer naar de huidige locale. Indien niet gevonden, valt het terug naar de *standaard locale* zoals geconfigureerd in ``config/packages/translation.yaml``:
 
 .. code-block:: yaml
+    :caption: config/packages/translation.yaml
     :class: ignore
-    :emphasize-lines: 2
 
-    framework:
-        default_locale: en
-        translator:
-            default_path: '%kernel.project_dir%/translations'
-            fallbacks:
-                - en
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Merk op dat het vertaling "tabblad" van de web debug toolbar rood is geworden:
 

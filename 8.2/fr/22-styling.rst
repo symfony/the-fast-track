@@ -60,9 +60,9 @@ Nous pouvons maintenant styliser l'application. Téléchargez et extrayez l'arch
 
 .. code-block:: terminal
 
-    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.1.zip', 'guestbook-8.1.zip');"
-    $ unzip -o guestbook-8.1.zip
-    $ rm guestbook-8.1.zip
+    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.2.zip', 'guestbook-8.2.zip');"
+    $ unzip -o guestbook-8.2.zip
+    $ rm guestbook-8.2.zip
 
 Jetez un coup d'œil aux templates, vous pourriez y apprendre une astuce ou deux à propos de Twig.
 

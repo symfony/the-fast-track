@@ -28,25 +28,24 @@
 
     --- i/src/Controller/ConferenceController.php
     +++ w/src/Controller/ConferenceController.php
-    @@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
+    @@ -18,6 +18,8 @@ use Symfony\Component\HttpKernel\Attribute\Cache;
      use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
      use Symfony\Component\HttpKernel\Attribute\RateLimit;
      use Symfony\Component\Messenger\MessageBusInterface;
     +use Symfony\Component\Notifier\Notification\Notification;
     +use Symfony\Component\Notifier\NotifierInterface;
+     use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
      use Symfony\Component\Routing\Attribute\Route;
 
-     final class ConferenceController extends AbstractController
-    @@ -45,7 +47,8 @@ final class ConferenceController extends AbstractController
+    @@ -53,6 +55,7 @@ final class ConferenceController extends AbstractController
              Request $request,
              Conference $conference,
              CommentRepository $commentRepository,
     +        NotifierInterface $notifier,
              #[Autowire('%photo_dir%')] string $photoDir,
              #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
-         ): Response {
-             $comment = new Comment();
-    @@ -69,8 +72,14 @@ final class ConferenceController extends AbstractController
+             ?RateLimitExceededException $rateLimitExceeded = null,
+    @@ -81,9 +84,15 @@ final class ConferenceController extends AbstractController
                  ];
                  $this->bus->dispatch(new CommentMessage($comment->getId(), $context));
 
@@ -60,6 +59,8 @@
     +        }
     +
              $paginator = $commentRepository->getCommentPaginator($conference, $offset);
+
+             return $this->render('conference/show.html.twig', [
 
 Сповіщувач *відправляє* *сповіщення* до *отримувачів* за допомогою *каналу*
 
@@ -124,13 +125,14 @@
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -4,15 +4,15 @@ namespace App\MessageHandler;
+    @@ -4,16 +4,17 @@ namespace App\MessageHandler;
 
      use App\ImageOptimizer;
      use App\Message\CommentMessage;
     +use App\Notification\CommentReviewNotification;
      use App\Repository\CommentRepository;
      use App\SpamChecker;
+     use App\Workflow\CommentWorkflow;
      use Doctrine\ORM\EntityManagerInterface;
      use Psr\Log\LoggerInterface;
     -use Symfony\Bridge\Twig\Mime\NotificationEmail;
@@ -138,33 +140,34 @@
     -use Symfony\Component\Mailer\MailerInterface;
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
      use Symfony\Component\Messenger\MessageBusInterface;
+    +use Symfony\Component\Notifier\AdminRecipientsProviderInterface;
     +use Symfony\Component\Notifier\NotifierInterface;
-     use Symfony\Component\Workflow\WorkflowInterface;
 
      #[AsMessageHandler]
-    @@ -24,8 +24,7 @@ class CommentMessageHandler
+     class CommentMessageHandler
+    @@ -24,8 +25,8 @@ class CommentMessageHandler
              private CommentRepository $commentRepository,
              private MessageBusInterface $bus,
-             private WorkflowInterface $commentStateMachine,
+             private CommentWorkflow $commentWorkflow,
     -        private MailerInterface $mailer,
     -        #[Autowire('%admin_email%')] private string $adminEmail,
     +        private NotifierInterface $notifier,
+    +        private AdminRecipientsProviderInterface $adminRecipients,
              private ImageOptimizer $imageOptimizer,
              #[Autowire('%photo_dir%')] private string $photoDir,
              private ?LoggerInterface $logger = null,
-    @@ -50,13 +49,7 @@ class CommentMessageHandler
+    @@ -50,12 +50,7 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-             } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
     -            $this->mailer->send((new NotificationEmail())
     -                ->subject('New comment posted')
     -                ->htmlTemplate('emails/comment_notification.html.twig')
-    -                ->from($this->adminEmail)
     -                ->to($this->adminEmail)
     -                ->context(['comment' => $comment])
     -            );
-    +            $this->notifier->send(new CommentReviewNotification($comment), ...$this->notifier->getAdminRecipients());
-             } elseif ($this->commentStateMachine->can($comment, 'optimize')) {
+    +            $this->notifier->send(new CommentReviewNotification($comment), ...$this->adminRecipients->getAdminRecipients());
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
@@ -175,12 +178,12 @@
 
     --- i/config/packages/notifier.yaml
     +++ w/config/packages/notifier.yaml
-    @@ -9,4 +9,4 @@ framework:
-                 medium: ['email']
-                 low: ['email']
-             admin_recipients:
-    -            - { email: admin@example.com }
-    +            - { email: "%env(string:default:default_admin_email:ADMIN_EMAIL)%" }
+    @@ -9,4 +9,4 @@ notifier:
+             medium: ['email']
+             low: ['email']
+         admin_recipients:
+    -        - { email: admin@example.com }
+    +        - { email: "%env(string:default:default_admin_email:ADMIN_EMAIL)%" }
 
 Тепер створіть клас ``CommentReviewNotification``:
 
@@ -225,10 +228,9 @@
     :caption: config/packages/notifier.yaml
     :class: ignore
 
-    framework:
     notifier:
         channel_policy:
-            # use chat/slack, chat/telegram, sms/twilio or sms/nexmo
+            # use chat/slack, chat/telegram, sms/twilio or sms/vonage
             urgent: ['email']
             high: ['email']
             medium: ['email']
@@ -412,14 +414,14 @@
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -49,7 +49,8 @@ class CommentMessageHandler
+    @@ -51,7 +51,8 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-             } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
-    -            $this->notifier->send(new CommentReviewNotification($comment), ...$this->notifier->getAdminRecipients());
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+    -            $this->notifier->send(new CommentReviewNotification($comment), ...$this->adminRecipients->getAdminRecipients());
     +            $notification = new CommentReviewNotification($comment, $message->getReviewUrl());
-    +            $this->notifier->send($notification, ...$this->notifier->getAdminRecipients());
-             } elseif ($this->commentStateMachine->can($comment, 'optimize')) {
+    +            $this->notifier->send($notification, ...$this->adminRecipients->getAdminRecipients());
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
@@ -455,14 +457,14 @@
 
     --- i/src/Controller/AdminController.php
     +++ w/src/Controller/AdminController.php
-    @@ -12,6 +12,7 @@ use Symfony\Component\HttpKernel\HttpCache\StoreInterface;
+    @@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\HttpCache\StoreInterface;
      use Symfony\Component\HttpKernel\KernelInterface;
      use Symfony\Component\Messenger\MessageBusInterface;
      use Symfony\Component\Routing\Attribute\Route;
     +use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-     use Symfony\Component\Workflow\WorkflowInterface;
      use Twig\Environment;
 
+     #[Route('/admin')]
     @@ -42,7 +43,8 @@ class AdminController extends AbstractController
              $this->entityManager->flush();
 
@@ -507,18 +509,17 @@
 
 .. code-block:: yaml
     :caption: config/packages/messenger.yaml
-    :emphasize-lines: 5,6
+    :emphasize-lines: 4,5
     :class: ignore
 
-    framework:
-        messenger:
-            routing:
-                Symfony\Component\Mailer\Messenger\SendEmailMessage: async
-                Symfony\Component\Notifier\Message\ChatMessage: async
-                Symfony\Component\Notifier\Message\SmsMessage: async
+    messenger:
+        routing:
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            Symfony\Component\Notifier\Message\ChatMessage: async
+            Symfony\Component\Notifier\Message\SmsMessage: async
 
-                # Route your messages to the transports
-                App\Message\CommentMessage: async
+            # Route your messages to the transports
+            App\Message\CommentMessage: async
 
 Якби ми вимкнули асинхронні повідомлення, у нас виникла б невелика проблема. Для кожного коментаря ми отримуємо повідомлення електронної пошти й повідомлення Slack. Якщо в повідомленні Slack є помилки (неправильний ідентифікатор каналу, неправильний токен, ...), Messenger буде відправляти повідомлення повторно три рази, перш ніж відкине його. Але оскільки повідомлення електронної пошти відправляється першим, ми отримаємо 3 повідомлення електронної пошти й жодних повідомлень Slack.
 

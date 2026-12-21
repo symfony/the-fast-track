@@ -146,7 +146,7 @@ Per consentire agli utenti di passare dalla localizzazione ``en``  predefinita a
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -34,6 +34,16 @@
+    @@ -36,6 +36,16 @@
                                          Admin
                                      </a>
                                  </li>
@@ -177,7 +177,7 @@ Aggiornare il template per visualizzare il nome della localizzazione corrente, s
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -206,7 +206,7 @@ A seconda della localizzazione, il nome della localizzazione visualizzata non è
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -238,7 +238,7 @@ Tradurre ogni singola frase su di un sito web di grandi dimensioni può essere n
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -20,7 +20,7 @@
+    @@ -22,7 +22,7 @@
                  <nav class="navbar navbar-expand-xl navbar-light bg-light">
                      <div class="container mt-4 mb-3">
                          <a class="navbar-brand me-4 pr-2" href="{{ path('homepage') }}">
@@ -271,15 +271,12 @@ Tradurre ogni singola frase su di un sito web di grandi dimensioni può essere n
 Il filtro ``trans`` di Twig permette di ottenere la traduzione di un valore nella localizzazione corrente. Se non viene trovata una traduzione, viene usata la localizzazione predefinita (*default locale*), come configurato in ``config/packages/translation.yaml``:
 
 .. code-block:: yaml
+    :caption: config/packages/translation.yaml
     :class: ignore
-    :emphasize-lines: 2
 
-    framework:
-        default_locale: en
-        translator:
-            default_path: '%kernel.project_dir%/translations'
-            fallbacks:
-                - en
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Si noti che la "scheda" della barra degli strumenti di debug, relativa alla traduzione, è diventata rossa:
 

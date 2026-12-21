@@ -60,7 +60,7 @@ Cloniamo il `repository del libro degli ospiti`_ da qualche parte nella nostra m
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony new --version=8.1-1 --book guestbook
+    $ symfony new --version=8.2-1 --book guestbook
 
 Questo repository contiene tutto il codice del libro.
 

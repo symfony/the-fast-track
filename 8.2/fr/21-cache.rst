@@ -57,14 +57,16 @@ Pour tester la stratégie de cache HTTP, activez le reverse proxy HTTP de Symfon
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -22,3 +22,7 @@ when@test:
+    @@ -14,3 +14,9 @@ framework:
+     when@test:
+         framework:
              test: true
-             session:
-                 storage_factory_id: session.storage.factory.mock_file
     +
     +when@dev:
     +    framework:
-    +        http_cache: true
+    +        http_cache:
+    +            enabled: true
+    +            cache_status: 'Symfony'
 
 En plus d'être un véritable reverse proxy HTTP, le reverse proxy HTTP de Symfony (via la classe ``HttpCache``) ajoute quelques informations de débogage sous forme d'en-têtes HTTP. Cela aide grandement à valider les en-têtes de cache que nous avons définis.
 
@@ -77,11 +79,12 @@ Vérifiez sur la page d'accueil :
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,11
 
     HTTP/2 200
     age: 0
     cache-control: public, s-maxage=3600
+    cache-status: Symfony; fwd=miss; stored
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 08:11:57 GMT
     x-content-digest: en63cef7045fe418859d73668c2703fb1324fcc0d35b21d95369a9ed1aca48e73e
@@ -97,11 +100,12 @@ Pour les prochaines demandes, la réponse est mise en cache (l'``age`` a égalem
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,11
 
     HTTP/2 200
     age: 143
     cache-control: public, s-maxage=3600
+    cache-status: Symfony; hit; ttl=3457
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 08:11:57 GMT
     x-content-digest: en63cef7045fe418859d73668c2703fb1324fcc0d35b21d95369a9ed1aca48e73e
@@ -206,15 +210,15 @@ Tout d'abord, activez le support ESI :
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -12,7 +12,7 @@ framework:
-             cookie_secure: auto
-             cookie_samesite: lax
+    @@ -8,7 +8,7 @@ framework:
+             isolate_attributes: true
+             handler_id: '%env(resolve:DATABASE_URL)%'
 
     -    #esi: true
     +    esi: true
          #fragments: true
-         php_errors:
-             log: true
+
+     when@test:
 
 .. index::
     single: Twig;render_esi
@@ -248,11 +252,12 @@ Comme le reverse proxy de Symfony supporte les ESIs, vérifions ses logs (suppri
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,12
 
     HTTP/2 200
     age: 0
     cache-control: must-revalidate, no-cache, private
+    cache-status: Symfony; fwd=miss; stored
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 08:20:05 GMT
     expires: Mon, 28 Oct 2019 08:20:05 GMT
@@ -290,11 +295,12 @@ Le cache est maintenant activé pour les deux requêtes :
 
 .. code-block:: text
     :class: ignore
-    :emphasize-lines: 2,3,10
+    :emphasize-lines: 2,3,4,11
 
     HTTP/2 200
     age: 613
     cache-control: public, s-maxage=3600
+    cache-status: Symfony; hit; ttl=2987
     content-type: text/html; charset=UTF-8
     date: Mon, 28 Oct 2019 07:31:24 GMT
     x-content-digest: en15216b0803c7851d3d07071473c9f6a3a3360c6a83ccb0e550b35d5bc484bbd2
@@ -346,7 +352,7 @@ Cette stratégie ne fonctionne pas bien si vous voulez seulement invalider certa
                      # where to redirect after logout
     --- i/src/Controller/AdminController.php
     +++ w/src/Controller/AdminController.php
-    @@ -8,6 +8,8 @@ use Doctrine\ORM\EntityManagerInterface;
+    @@ -9,6 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
      use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
      use Symfony\Component\HttpFoundation\Request;
      use Symfony\Component\HttpFoundation\Response;
@@ -354,7 +360,7 @@ Cette stratégie ne fonctionne pas bien si vous voulez seulement invalider certa
     +use Symfony\Component\HttpKernel\KernelInterface;
      use Symfony\Component\Messenger\MessageBusInterface;
      use Symfony\Component\Routing\Attribute\Route;
-     use Symfony\Component\Workflow\WorkflowInterface;
+     use Twig\Environment;
     @@ -47,4 +49,16 @@ class AdminController extends AbstractController
                  'comment' => $comment,
              ]));
@@ -404,14 +410,16 @@ Maintenant que tout est validé, désactivez-le ; Varnish prendra le relais en p
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -14,7 +14,3 @@ when@test:
+    @@ -14,9 +14,3 @@ framework:
+     when@test:
+         framework:
              test: true
-             session:
-                 storage_factory_id: session.storage.factory.mock_file
     -
     -when@dev:
     -    framework:
-    -        http_cache: true
+    -        http_cache:
+    -            enabled: true
+    -            cache_status: 'Symfony'
 
 Regrouper les routes similaires avec un préfixe
 ------------------------------------------------
@@ -426,8 +434,8 @@ Les deux routes du contrôleur admin ont le même préfixe ``/admin``. Au lieu d
 
     --- i/src/Controller/AdminController.php
     +++ w/src/Controller/AdminController.php
-    @@ -15,6 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
-     use Symfony\Component\Workflow\WorkflowInterface;
+    @@ -15,6 +15,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
+     use Symfony\Component\Routing\Attribute\Route;
      use Twig\Environment;
 
     +#[Route('/admin')]
@@ -440,7 +448,7 @@ Les deux routes du contrôleur admin ont le même préfixe ``/admin``. Au lieu d
 
     -    #[Route('/admin/comment/review/{id}', name: 'review_comment')]
     +    #[Route('/comment/review/{id}', name: 'review_comment')]
-         public function reviewComment(Request $request, Comment $comment, WorkflowInterface $commentStateMachine): Response
+         public function reviewComment(Request $request, Comment $comment, CommentWorkflow $commentWorkflow): Response
          {
              $accepted = !$request->query->get('reject');
     @@ -50,7 +51,7 @@ class AdminController extends AbstractController

@@ -319,9 +319,9 @@
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 Ми встановили максимальну кількість коментарів на сторінці рівним 2, щоб полегшити тестування.
 

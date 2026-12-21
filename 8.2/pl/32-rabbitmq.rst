@@ -16,15 +16,15 @@ Wprowadź następujące zmiany, aby użyć RabbitMQ zamiast PostgreSQL jako poś
 
     --- i/config/packages/messenger.yaml
     +++ w/config/packages/messenger.yaml
-    @@ -5,7 +5,7 @@ framework:
-             transports:
-                 # https://symfony.com/doc/current/messenger.html#transport-configuration
-                 async:
-    -                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-    +                dsn: '%env(RABBITMQ_URL)%'
-                     retry_strategy:
-                         max_retries: 3
-                         multiplier: 2
+    @@ -4,7 +4,7 @@ messenger:
+
+         transports:
+             # https://symfony.com/doc/current/messenger.html#transport-configuration
+    -        async: '%env(MESSENGER_TRANSPORT_DSN)%'
+    +        async: '%env(RABBITMQ_URL)%'
+             failed:
+                 dsn: 'doctrine://default?queue_name=failed'
+                 sign: true
 
 Musimy również dodać obsługę RabbitMQ dla Messengera:
 
@@ -46,11 +46,11 @@ Jak pewnie się domyślasz, musimy dodać RabbitMQ do stosu Docker Compose:
     --- i/compose.yaml
     +++ w/compose.yaml
     @@ -18,6 +18,10 @@ services:
-         image: redis:8.0-alpine
+         image: redis:8.8-alpine
          ports: [6379]
 
     +  rabbitmq:
-    +    image: rabbitmq:4.2-management
+    +    image: rabbitmq:4.4-management
     +    ports: [5672, 15672]
     +
      volumes:
@@ -115,10 +115,10 @@ Aby dodać RabbitMQ do serwerów produkcyjnych, dodaj go do listy usług:
     +++ w/.upsun/config.yaml
     @@ -25,4 +25,8 @@ services:
              rediscache:
-                 type: redis:8.0
+                 type: redis:8.8
 
     +    queue:
-    +        type: rabbitmq:4.2
+    +        type: rabbitmq:4.4
     +        size: S
     +
      applications:

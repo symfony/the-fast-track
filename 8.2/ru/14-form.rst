@@ -173,7 +173,7 @@
                  ->add('text')
     -            ->add('email')
     -            ->add('createdAt', null, [
-    -                'widget' => 'single_text',
+    -                'widget' => 'single_text'
     +            ->add('email', EmailType::class)
     +            ->add('photo', FileType::class, [
     +                'required' => false,
@@ -189,7 +189,7 @@
     -            ])
     -        ;
     +            ->add('submit', SubmitType::class)
-    +       ;
+    +        ;
          }
 
          public function configureOptions(OptionsResolver $resolver): void

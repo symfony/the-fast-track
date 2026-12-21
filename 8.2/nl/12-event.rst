@@ -153,9 +153,9 @@ Het sorteren van de conferentielijst op basis van het jaar kan het browsen verge
     +        return $this->findBy([], ['year' => 'ASC', 'city' => 'ASC']);
     +    }
     +
-         //    /**
-         //     * @return Conference[] Returns an array of Conference objects
-         //     */
+     //    /**
+     //     * @return Conference[] Returns an array of Conference objects
+     //     */
 
 Aan het einde van deze stap moet de website er als volgt uitzien:
 

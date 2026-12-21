@@ -43,7 +43,7 @@ Webサイトのトラフィックやインフラストラクチャによって�
                  type: network-storage:2.0
 
     +    rediscache:
-    +        type: redis:8.0
+    +        type: redis:8.8
     +
      applications:
     --- i/compose.yaml
@@ -53,7 +53,7 @@ Webサイトのトラフィックやインフラストラクチャによって�
      ###< doctrine/doctrine-bundle ###
 
     +  redis:
-    +    image: redis:8.0-alpine
+    +    image: redis:8.8-alpine
     +    ports: [6379]
     +
      volumes:
@@ -61,11 +61,15 @@ Webサイトのトラフィックやインフラストラクチャによって�
        database_data:
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -4,3 +4,3 @@ framework:
+    @@ -6,7 +6,7 @@ framework:
          # Note that the session will be started ONLY if you read or write from it.
          session:
+             isolate_attributes: true
     -        handler_id: '%env(resolve:DATABASE_URL)%'
     +        handler_id: '%env(REDIS_URL)%'
+
+         esi: true
+         #fragments: true
 
 これは *美しく* ないでしょうか？
 

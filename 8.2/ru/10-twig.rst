@@ -319,9 +319,9 @@
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 Для облегчения тестирования показываем не более 2 комментариев на каждой странице.
 

@@ -153,9 +153,9 @@ Ordinare l'elenco delle conferenze per anno può facilitare la navigazione. Potr
     +        return $this->findBy([], ['year' => 'ASC', 'city' => 'ASC']);
     +    }
     +
-         //    /**
-         //     * @return Conference[] Returns an array of Conference objects
-         //     */
+     //    /**
+     //     * @return Conference[] Returns an array of Conference objects
+     //     */
 
 Alla fine di questa fase, il sito dovrebbe avere l'aspetto seguente:
 

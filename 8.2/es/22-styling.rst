@@ -60,9 +60,9 @@ Ya estamos listos para dar estilo a la aplicación. Descarga y descomprime el ar
 
 .. code-block:: terminal
 
-    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.1.zip', 'guestbook-8.1.zip');"
-    $ unzip -o guestbook-8.1.zip
-    $ rm guestbook-8.1.zip
+    $ php -r "copy('https://symfony.com/uploads/assets/guestbook-8.2.zip', 'guestbook-8.2.zip');"
+    $ unzip -o guestbook-8.2.zip
+    $ rm guestbook-8.2.zip
 
 Echa un vistazo a las plantillas, puede que aprendas algún truco sobre Twig.
 

@@ -123,7 +123,7 @@ Webインターフェースを使用することで、APIと対話すること�
 
     --- i/src/Entity/Comment.php
     +++ w/src/Entity/Comment.php
-    @@ -2,41 +2,63 @@
+    @@ -2,42 +2,64 @@
 
      namespace App\Entity;
 
@@ -132,6 +132,7 @@ Webインターフェースを使用することで、APIと対話すること�
     +use ApiPlatform\Metadata\ApiResource;
     +use ApiPlatform\Metadata\Get;
     +use ApiPlatform\Metadata\GetCollection;
+     use App\Enum\CommentState;
      use App\Repository\CommentRepository;
      use Doctrine\DBAL\Types\Types;
      use Doctrine\ORM\Mapping as ORM;
@@ -186,7 +187,7 @@ Webインターフェースを使用することで、APIと対話すること�
     +    #[Groups(['comment:list', 'comment:item'])]
          private ?string $photoFilename = null;
 
-         #[ORM\Column(length: 255, options: ['default' => 'submitted'])]
+         #[ORM\Column(enumType: CommentState::class, options: ['default' => CommentState::Submitted->value])]
 
 カンファレンスクラスで設定したのと同じ種類のアトリビュートをクラスに設定します。
 
@@ -199,7 +200,7 @@ APIによって返されるアイテムを制限する必要がある場合、�
 
 .. code-block:: php
     :caption: src/Api/FilterPublishedCommentQueryExtension.php
-    :emphasize-lines: 14-16,21-23
+    :emphasize-lines: 15-17,22-24
 
     namespace App\Api;
 
@@ -208,21 +209,22 @@ APIによって返されるアイテムを制限する必要がある場合、�
     use ApiPlatform\Doctrine\Orm\Util\QueryNameGeneratorInterface;
     use ApiPlatform\Metadata\Operation;
     use App\Entity\Comment;
+    use App\Enum\CommentState;
     use Doctrine\ORM\QueryBuilder;
 
     class FilterPublishedCommentQueryExtension implements QueryCollectionExtensionInterface, QueryItemExtensionInterface
     {
-        public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, Operation $operation = null, array $context = []): void
+        public function applyToCollection(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, ?Operation $operation = null, array $context = []): void
         {
             if (Comment::class === $resourceClass) {
-                $queryBuilder->andWhere(sprintf("%s.state = 'published'", $queryBuilder->getRootAliases()[0]));
+                $queryBuilder->andWhere(sprintf("%s.state = '%s'", $queryBuilder->getRootAliases()[0], CommentState::Published->value));
             }
         }
 
-        public function applyToItem(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, array $identifiers, Operation $operation = null, array $context = []): void
+        public function applyToItem(QueryBuilder $queryBuilder, QueryNameGeneratorInterface $queryNameGenerator, string $resourceClass, array $identifiers, ?Operation $operation = null, array $context = []): void
         {
             if (Comment::class === $resourceClass) {
-                $queryBuilder->andWhere(sprintf("%s.state = 'published'", $queryBuilder->getRootAliases()[0]));
+                $queryBuilder->andWhere(sprintf("%s.state = '%s'", $queryBuilder->getRootAliases()[0], CommentState::Published->value));
             }
         }
     }

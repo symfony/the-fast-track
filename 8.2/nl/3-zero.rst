@@ -17,7 +17,7 @@ Maak een nieuw Symfony-project met de ``symfony`` CLI tool die we reeds samen ge
 
 .. code-block:: terminal
 
-    $ symfony new guestbook --version=8.1 --php=8.5 --webapp --docker --upsun
+    $ symfony new guestbook --version=8.2 --php=8.6 --webapp --docker --upsun
     $ cd guestbook
 
 Dit commando is een dun laagje bovenop ``Composer`` dat de creatie van Symfony-projecten vergemakkelijkt. Het gebruikt een `project-skelet`_ dat de minimale dependencies bevat; de Symfony-componenten die nodig zijn voor bijna elk project: een console-tool en een HTTP-abstractie die nodig is om webapplicaties te bouwen.

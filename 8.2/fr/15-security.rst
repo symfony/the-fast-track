@@ -36,12 +36,12 @@ En plus de générer l'entité ``Admin``, la commande a également mis à jour l
 
 .. code-block:: diff
     :class: ignore
-    :emphasize-lines: 11,12,20
+    :emphasize-lines: 11,12,21
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -5,14 +5,18 @@ security:
-             Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+    @@ -6,7 +6,11 @@ security:
+
          # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
          providers:
     -        users_in_memory: { memory: null }
@@ -50,17 +50,18 @@ En plus de générer l'entité ``Admin``, la commande a également mis à jour l
     +            entity:
     +                class: App\Entity\Admin
     +                property: username
+
          firewalls:
              dev:
-                 pattern: ^/(_(profiler|wdt)|css|images|js)/
+    @@ -15,7 +19,7 @@ security:
                  security: false
              main:
                  lazy: true
     -            provider: users_in_memory
     +            provider: app_user_provider
+                 user_checker_on_refresh: true
 
-                 # activate different ways to authenticate
-                 # https://symfony.com/doc/current/security.html#the-firewall
+                 # Activate different ways to authenticate:
 
 Nous laissons Symfony choisir le meilleur algorithme possible pour hacher les mots de passe (il évoluera avec le temps).
 
@@ -152,16 +153,14 @@ La commande a mis à jour la configuration de sécurité pour lier les classes g
 
 .. code-block:: diff
     :class: ignore
-    :emphasize-lines: 9
+    :emphasize-lines: 7
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -15,7 +15,15 @@ security:
-                 security: false
-             main:
+    @@ -21,6 +21,14 @@ security:
                  lazy: true
-    -            provider: users_in_memory
-    +            provider: app_user_provider
+                 provider: app_user_provider
+                 user_checker_on_refresh: true
     +            form_login:
     +                login_path: app_login
     +                check_path: app_login
@@ -171,7 +170,7 @@ La commande a mis à jour la configuration de sécurité pour lier les classes g
     +                # where to redirect after logout
     +                # target: app_any_route
 
-                 # activate different ways to authenticate
+                 # Activate different ways to authenticate:
                  # https://symfony.com/doc/current/security.html#the-firewall
 
 .. index::

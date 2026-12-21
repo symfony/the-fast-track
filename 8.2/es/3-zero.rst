@@ -17,7 +17,7 @@ Crea un nuevo proyecto Symfony con el comando ``symfony`` que instalamos previam
 
 .. code-block:: terminal
 
-    $ symfony new guestbook --version=8.1 --php=8.5 --webapp --docker --upsun
+    $ symfony new guestbook --version=8.2 --php=8.6 --webapp --docker --upsun
     $ cd guestbook
 
 Este comando es una pequeña abstracción sobre ``Composer`` que hace más sencilla la creación de proyectos Symfony. Utiliza un `esqueleto de proyecto`_ que incluye las dependencias mínimas; los componentes de Symfony que se necesitan para casi cualquier proyecto: una herramienta de consola y la abstracción HTTP necesaria para crear aplicaciones Web.

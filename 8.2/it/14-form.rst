@@ -173,7 +173,7 @@ Anche se i campi del form sono configurati in base alla loro controparte del mod
                  ->add('text')
     -            ->add('email')
     -            ->add('createdAt', null, [
-    -                'widget' => 'single_text',
+    -                'widget' => 'single_text'
     +            ->add('email', EmailType::class)
     +            ->add('photo', FileType::class, [
     +                'required' => false,
@@ -189,7 +189,7 @@ Anche se i campi del form sono configurati in base alla loro controparte del mod
     -            ])
     -        ;
     +            ->add('submit', SubmitType::class)
-    +       ;
+    +        ;
          }
 
          public function configureOptions(OptionsResolver $resolver): void
