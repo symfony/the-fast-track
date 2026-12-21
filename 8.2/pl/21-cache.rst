@@ -68,7 +68,7 @@ Aby przetestować strategię pamięci podręcznej HTTP, włącz zwrotny serwer p
     +            enabled: true
     +            cache_status: 'Symfony'
 
-Oprócz tego, że jest to pełnoprawny zwrotny serwer pośredniczący (ang. reverse proxy)  HTTP, dodaje on (poprzez klasę ``HttpCache``) kilka przydatnych informacji o debugowaniu jako nagłówki HTTP. Bardzo pomaga to w sprawdzaniu poprawności nagłówków pamięci podręcznej, które ustawiliśmy.
+Oprócz tego, że jest to pełnoprawny zwrotny serwer pośredniczący (ang. reverse proxy)  HTTP, dodaje on (poprzez klasę ``HttpCache``) kilka przydatnych informacji o debugowaniu jako nagłówki HTTP. Bardzo pomaga to w sprawdzaniu poprawności nagłówków pamięci podręcznej, które ustawiliśmy. Opcja ``cache_status`` włącza ponadto standardowy nagłówek ``Cache-Status``, który informuje, jak pamięć podręczna obsłużyła żądanie; zwrotne serwery pośredniczące i sieci CDN używają tego samego nagłówka.
 
 Możesz sprawdzić jego działanie na stronie głównej:
 
@@ -94,9 +94,9 @@ Możesz sprawdzić jego działanie na stronie głównej:
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-W przypadku pierwszego żądania, serwer pamięci podręcznej mówi, że był to ``miss`` (brak wpisu w pamięci podręcznej) i że wykonał akcję ``store`` (buforowania odpowiedzi). Sprawdź nagłówek ``cache-control`` (kontrola pamięci podręcznej), aby zobaczyć konfigurację odpowiedzialną za strategię pamięci podręcznej.
+W przypadku pierwszego żądania serwer pamięci podręcznej mówi, że żądanie zostało przekazane do aplikacji z powodu ``miss`` (braku wpisu w pamięci podręcznej) i że odpowiedź została zapisana (``stored``); nagłówek debugowania ``x-symfony-cache`` mówi to samo. Sprawdź nagłówek ``cache-control`` (kontrola pamięci podręcznej), aby zobaczyć konfigurację odpowiedzialną za strategię pamięci podręcznej.
 
-W przypadku kolejnych żądań odpowiedź jest przechowywana w pamięci podręcznej. Również ``age`` (czas, który upłynął od ostatniego zapisu) został zaktualizowany:
+W przypadku kolejnych żądań odpowiedź pochodzi z pamięci podręcznej: jest to ``hit`` (trafienie) i pozostaje ona świeża jeszcze przez 3457 sekund. Również ``age`` (czas, który upłynął od ostatniego zapisu) został zaktualizowany:
 
 .. code-block:: text
     :class: ignore
