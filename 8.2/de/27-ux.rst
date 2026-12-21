@@ -1,0 +1,158 @@
+Der Website das Gefühl einer SPA geben
+======================================
+
+.. index::
+    single: Symfony UX
+    single: Turbo
+    single: Stimulus
+
+Die Website ist schnell, aber jeder Klick lädt immer noch eine vollständige HTML-Seite neu. Die traditionelle Antwort darauf ist, eine *Single-Page Application* (SPA) zu bauen: eine JavaScript-Anwendung, geschrieben in einem anderen Stack, die mit der API kommuniziert. Das bedeutet eine zweite Anwendung, die entwickelt, abgesichert, deployt und mit der Hauptanwendung synchron gehalten werden muss.
+
+Symfony hat eine andere Antwort. *Symfony UX* ist eine Initiative, die das SPA-Erlebnis in servergerenderte Anwendungen bringt: Schreibe weiterhin Twig-Templates und Symfony-Controller, und streue JavaScript nur dort ein, wo es einen Mehrwert bietet.
+
+Symfony UX entdecken
+--------------------
+
+Die gute Nachricht? Wir verwenden Symfony UX seit dem allerersten Schritt dieses Buches. Das Webapp-Skeleton bringt zwei seiner Pakete mit: ``symfony/stimulus-bundle`` und ``symfony/ux-turbo``. Wirf einen Blick auf ``importmap.php``:
+
+.. code-block:: php
+    :class: ignore
+
+    return [
+        'app' => ['path' => './assets/app.js', 'entrypoint' => true],
+        '@hotwired/stimulus' => ['version' => '3.2.2'],
+        '@symfony/stimulus-bundle' => ['path' => './vendor/symfony/stimulus-bundle/assets/dist/loader.js'],
+        '@hotwired/turbo' => ['version' => '8.0.23'],
+    ];
+
+`Stimulus`_ ist ein kleines JavaScript-Framework, das JavaScript-*Controller* über ``data-``-Attribute mit HTML-Elementen verbindet. Die Datei ``assets/stimulus_bootstrap.js`` startet die Stimulus-Anwendung und registriert automatisch jeden Controller, der im Verzeichnis ``assets/controllers/`` liegt.
+
+`Turbo`_ baut auf diesem Fundament auf, um die Navigation augenblicklich zu machen.
+
+Sofort navigieren mit Turbo
+---------------------------
+
+.. index::
+    single: Turbo;Drive
+
+Turbo *Drive* war die ganze Zeit still im Einsatz: Es fängt jeden Link-Klick und jede Formular-Übermittlung ab, holt die Seite im Hintergrund und tauscht den ``<body>`` aus, ohne die Seite vollständig neu zu laden. Der Browser behält dieselben JavaScript- und CSS-Ressourcen am Leben, sodass sich die Navigation unmittelbar anfühlt.
+
+Öffne die Browser-Entwicklertools, wechsle zum "Network"-Tab und klicke Dich durch die Website: Seitenwechsel sind ``fetch``-Requests, keine vollständigen Dokument-Ladevorgänge.
+
+Turbo verlangt nur eines im Gegenzug: korrekte HTTP-Semantik für Formulare. Eine erfolgreiche Übermittlung muss weiterleiten (unsere tut das, dank ``redirectToRoute()``), und eine fehlgeschlagene muss einen ``4xx``-Statuscode verwenden. Symfony erledigt Letzteres automatisch: Wenn ein übermitteltes Formular ungültig ist, antwortet ``render()`` mit dem Statuscode ``422 Unprocessable Entity``.
+
+Einen Teil der Seite mit Turbo Frames aktualisieren
+---------------------------------------------------
+
+.. index::
+    single: Turbo;Frame
+
+Turbo Drive vermeidet vollständige Seiten-Reloads. Turbo *Frames* gehen einen Schritt weiter: Sie lassen ein Fragment der Seite unabhängig vom Rest navigieren.
+
+Die Kommentarliste ist eine perfekte Kandidatin. Beim Blättern durch die Kommentarseiten über die Links "Previous" und "Next" sollte sich nur die Liste ändern; den Header, das Formular und den Footer neu zu rendern ist verschwendete Arbeit. Umhülle die Kommentare mit einer Frame:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/templates/conference/show.html.twig
+    +++ w/templates/conference/show.html.twig
+    @@ -17,3 +17,4 @@
+         <div class="row">
+             <div class="col-12 col-lg-8">
+    +            <turbo-frame id="comments" data-turbo-action="advance">
+                 {% if comments|length > 0 %}
+    @@ -56,5 +57,6 @@
+                     No comments have been posted yet for this conference.
+                 </div>
+             {% endif %}
+    +            </turbo-frame>
+             </div>
+             <div class="col-12 col-lg-4">
+
+Links innerhalb eines ``<turbo-frame>``-Elements aktualisieren nur diese Frame: Beim Klick auf "Next" holt Turbo die Seite im Hintergrund und tauscht die passende Frame aus, während der Rest der Seite unberührt bleibt.
+
+Das Attribut ``data-turbo-action="advance"`` stuft die Frame-Navigation zu einem vollständigen Seitenbesuch hoch: Die URL in der Adressleiste wird aktualisiert (einschließlich des Query-Parameters ``offset``), sodass paginierte Kommentare teilbar bleiben und der Zurück-Button des Browsers wie erwartet funktioniert.
+
+Das Kommentar-Foto mit Stimulus in der Vorschau anzeigen
+--------------------------------------------------------
+
+.. index::
+    single: Stimulus;Controller
+
+Zeit, unsere ersten JavaScript-Zeilen des ganzen Buches zu schreiben. Teilnehmer*innen, die ein Foto übermitteln, können es vor dem Absenden des Kommentars nicht sehen. Zeigen wir eine Vorschau an, wenn sie eine Datei auswählen.
+
+Erstelle einen Stimulus-Controller (der Dateiname bestimmt den Controller-Namen, ``photo-preview``):
+
+.. code-block:: javascript
+    :caption: assets/controllers/photo_preview_controller.js
+
+    import { Controller } from '@hotwired/stimulus';
+
+    export default class extends Controller {
+        show() {
+            const [photo] = this.element.files;
+            if (!photo) {
+                this.preview?.remove();
+                this.preview = null;
+
+                return;
+            }
+
+            if (!this.preview) {
+                this.preview = document.createElement('img');
+                this.preview.className = 'img-thumbnail mt-2';
+                this.preview.style.maxHeight = '150px';
+                this.element.insertAdjacentElement('afterend', this.preview);
+            }
+
+            this.preview.src = URL.createObjectURL(photo);
+        }
+    }
+
+Das ist das gesamte JavaScript, das wir brauchen. Stimulus entdeckt und registriert den Controller automatisch. Verbinde ihn über ``data-``-Attribute mit dem Foto-Feld des Kommentarformulars:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Form/CommentType.php
+    +++ w/src/Form/CommentType.php
+    @@ -26,6 +26,10 @@ class CommentType extends AbstractType
+                 ->add('photo', FileType::class, [
+                     'required' => false,
+                     'mapped' => false,
+    +                'attr' => [
+    +                    'data-controller' => 'photo-preview',
+    +                    'data-action' => 'change->photo-preview#show',
+    +                ],
+                     'constraints' => [
+                         new Image(maxSize: '1024k')
+                     ],
+
+Das ``data-controller``-Attribut bindet den Controller an das Datei-Eingabefeld, und ``data-action`` ruft seine ``show()``-Methode auf, wann immer sich der Wert des Feldes ändert. Wähle ein Foto auf einer Konferenzseite aus und freue Dich über die Vorschau.
+
+Stimulus-Controller arbeiten Hand in Hand mit Turbo: Da Drive und Frames die Seite aktualisieren, ohne sie neu zu laden, werden Controller automatisch verbunden und getrennt, wenn Elemente in das DOM eintreten und es verlassen.
+
+Was ist mit mobilen Anwendungen?
+--------------------------------
+
+Wir haben das SPA-Erlebnis bekommen, ohne eine zweite Anwendung zu bauen: kein separater JavaScript-Stack, kein zweiter Webserver, keine CORS-Konfiguration, nichts Neues zu deployen.
+
+Und falls Du jemals eine *native* mobile Anwendung brauchst, ist die im vorherigen Schritt erstellte API der richtige Einstiegspunkt: Sie ist öffentlich, dokumentiert und Framework-agnostisch. Die Website und die mobile Anwendung können sich unabhängig voneinander weiterentwickeln und sich dabei dasselbe Backend teilen.
+
+.. sidebar:: Weiterführendes
+
+    * Die `Symfony-UX-Initiative`_;
+
+    * Das `Turbo-Handbuch`_ und das `Stimulus-Handbuch`_;
+
+    * Die `Symfony-UX-Turbo-Dokumentation`_, einschließlich der Turbo-*Streams*, die Seiten-Updates über Mercure an alle verbundenen Benutzer*innen verteilen;
+
+    * `Live Components`_, um dynamische Oberflächen ganz ohne eigenes JavaScript zu bauen.
+
+.. _`Stimulus`: https://stimulus.hotwired.dev/
+.. _`Turbo`: https://turbo.hotwired.dev/
+.. _`Symfony-UX-Initiative`: https://ux.symfony.com/
+.. _`Turbo-Handbuch`: https://turbo.hotwired.dev/handbook/introduction
+.. _`Stimulus-Handbuch`: https://stimulus.hotwired.dev/handbook/introduction
+.. _`Symfony-UX-Turbo-Dokumentation`: https://symfony.com/bundles/ux-turbo/current/index.html
+.. _`Live Components`: https://symfony.com/bundles/ux-live-component/current/index.html
