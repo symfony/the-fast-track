@@ -180,11 +180,27 @@ The attribute registers the command on the default *schedule* with a cron expres
 
     $ symfony console debug:scheduler
 
-A schedule is exposed as a regular Messenger transport named after it; consume it like any other transport:
+A schedule is exposed as a regular Messenger transport named after it; consume it like any other transport, from the same worker:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -8,5 +8,5 @@ http:
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+         messenger_consume_async:
+    -        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async', 'scheduler_default']
+             watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+Restart the web server to restart the worker:
 
 .. code-block:: terminal
 
-    $ symfony run -d symfony console messenger:consume scheduler_default -vv
+    $ symfony server:stop
+    $ symfony server:start -d
 
 Deploying the Schedule
 ----------------------

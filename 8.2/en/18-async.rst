@@ -502,23 +502,36 @@ Running Workers in the Background
 
 Instead of launching the consumer every time we post a comment and stopping it immediately after, we want to run it continuously without having too many terminal windows or tabs open.
 
-The Symfony CLI can manage such background commands or workers by using the daemon flag (``-d``) on the ``run`` command.
+The Symfony CLI can manage such background processes, called *workers*, alongside the local web server. They are declared in the ``.symfony.local.yaml`` file at the root of the project, which already contains a worker for the ``async`` transport; uncomment it:
 
 .. index::
     single: Command;messenger:consume
-    single: Symfony CLI;run -d --watch
+    single: Symfony CLI;Workers
 
-Run the message consumer again, but send it in the background:
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -7,6 +7,6 @@ http:
+     # Processes that automatically run with the server (https://symfony.com/doc/current/setup/symfony_cli.html#configuring-workers)
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+    -    #messenger_consume_async:
+    -    #    cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    -    #    watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+    +    messenger_consume_async:
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+The ``watch`` option tells the Symfony CLI that the command must be restarted whenever there is a filesystem change in the ``config/``, ``src/``, ``templates/``, or ``vendor/`` directories.
+
+Restart the web server to start the worker along with it:
 
 .. code-block:: terminal
 
-    $ symfony run -d --watch=config,src,templates,vendor/composer/installed.json symfony console messenger:consume async -vv
-
-The ``--watch`` option tells Symfony that the command must be restarted whenever there is a filesystem change in the ``config/``, ``src/``, ``templates/``, or ``vendor/`` directories.
-
-.. note::
-
-    Do not use ``-vv`` as you would have duplicated messages in ``server:log`` (logged messages and console messages).
+    $ symfony server:stop
+    $ symfony server:start -d
 
 If the consumer stops working for some reason (memory limit, bug, ...), it will be restarted automatically. And if the consumer fails too fast, the Symfony CLI will give up.
 
@@ -543,15 +556,13 @@ Use the ``server:status`` command to list all background workers managed for the
 
     $ symfony server:status
 
-    Web server listening on https://127.0.0.1:8000
-      Command symfony console messenger:consume async running with PID 15774 (watching config/, src/, templates/)
+    Local Web Server
+        Listening on https://127.0.0.1:8000
 
-To stop a worker, stop the web server or kill the PID given by the ``server:status`` command:
+    Workers
+        PID 15774: symfony console messenger:consume async (watching config/, src/, templates/, vendor/composer/installed.json)
 
-.. code-block:: terminal
-    :class: ignore
-
-    $ kill 15774
+The workers stop with the web server.
 
 Retrying Failed Messages
 ------------------------
