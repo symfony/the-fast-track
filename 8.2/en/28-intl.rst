@@ -146,7 +146,7 @@ To allow users to switch from the default ``en`` locale to another one, let's ad
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -34,6 +34,16 @@
+    @@ -36,6 +36,16 @@
                                          Admin
                                      </a>
                                  </li>
@@ -177,7 +177,7 @@ Update the template to display the current locale name instead of the hard-coded
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -206,7 +206,7 @@ Depending on the locale, the locale name is not always capitalized. To capitaliz
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -238,7 +238,7 @@ Translating every single sentence on a large website can be tedious, but fortuna
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -20,7 +20,7 @@
+    @@ -22,7 +22,7 @@
                  <nav class="navbar navbar-expand-xl navbar-light bg-light">
                      <div class="container mt-4 mb-3">
                          <a class="navbar-brand me-4 pr-2" href="{{ path('homepage') }}">
