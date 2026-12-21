@@ -18,9 +18,9 @@
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -5,7 +5,9 @@ namespace App\Repository;
-     use App\Entity\Comment;
+    @@ -6,7 +6,9 @@ use App\Entity\Comment;
      use App\Entity\Conference;
+     use App\Enum\CommentState;
      use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
     +use Doctrine\Common\Collections\ArrayCollection;
      use Doctrine\Persistence\ManagerRegistry;
@@ -28,7 +28,7 @@
      use Doctrine\ORM\Tools\Pagination\Paginator;
 
      /**
-    @@ -13,6 +15,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -14,6 +16,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
       */
      class CommentRepository extends ServiceEntityRepository
      {
@@ -37,7 +37,7 @@
          public const COMMENTS_PER_PAGE = 2;
 
          public function __construct(ManagerRegistry $registry)
-    @@ -20,6 +24,27 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -21,6 +25,27 @@ class CommentRepository extends ServiceEntityRepository
              parent::__construct($registry, Comment::class);
          }
 
@@ -56,8 +56,8 @@
     +        return $this->createQueryBuilder('c')
     +            ->andWhere('c.state = :state_rejected or c.state = :state_spam')
     +            ->andWhere('c.createdAt < :date')
-    +            ->setParameter('state_rejected', 'rejected')
-    +            ->setParameter('state_spam', 'spam')
+    +            ->setParameter('state_rejected', CommentState::Rejected)
+    +            ->setParameter('state_spam', CommentState::Spam)
     +            ->setParameter('date', new \DateTimeImmutable(-self::DAYS_BEFORE_REJECTED_REMOVAL.' days'))
     +        ;
     +    }
@@ -180,11 +180,27 @@
 
     $ symfony console debug:scheduler
 
-Розклад надається як звичайний транспорт Messenger з тією ж назвою; споживайте його, як і будь-який інший транспорт:
+Розклад надається як звичайний транспорт Messenger з тією ж назвою; споживайте його, як і будь-який інший транспорт, у тому самому воркері:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -8,5 +8,5 @@ http:
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+         messenger_consume_async:
+    -        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async', 'scheduler_default']
+             watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+Перезапустіть веб-сервер, щоб перезапустити воркер:
 
 .. code-block:: terminal
 
-    $ symfony run -d symfony console messenger:consume scheduler_default -vv
+    $ symfony server:stop
+    $ symfony server:start -d
 
 Розгортання розкладу
 --------------------
@@ -207,6 +223,24 @@
     +                    start: symfony console --time-limit=3600 --memory-limit=64M messenger:consume async scheduler_default
 
 Це все, що потрібно: жодного crontab, жодного додаткового процесу; розклад живе в PHP-коді, поруч із завданням, яке він запускає, і розгортається та версіонується, як і решта застосунку.
+
+Але що станеться, якщо о 23:50 воркер не працюватиме? Upsun перезапускає його щогодини (``--time-limit=3600``), а розгортання ненадовго його зупиняє. Рецепт Scheduler подбав про це в ``config/packages/scheduler.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/scheduler.yaml
+    :class: ignore
+
+    scheduler:
+        # send the scheduled messages to the Messenger transports routed for their class
+        use_messenger_routing: true
+
+        schedules:
+            default:
+                # run the tasks missed while no worker was running, once
+                stateful: true
+                process_only_last_missed_run: true
+
+Розклад за замовчуванням *зберігає стан* (stateful): він пам'ятає, коли його завдання виконувалися востаннє, тож новий воркер виконує пропущене очищення одразу після запуску, і лише один раз, навіть якщо пропустив кілька ночей.
 
 Що щодо системних cron?
 -----------------------
