@@ -79,7 +79,7 @@ Przy obsłudze wiadomości zastąpmy reguły automatycznej walidacji:
 
 ``MailerInterface`` jest kluczowym interfejsem pozwalającym na wysyłanie e-maili metodą ``send()``.
 
-Aby wysłać wiadomość e-mail, potrzebujemy nadawcy (nagłówka ``From``/``Sender``). Zamiast ustawiać go bezpośrednio w instancji klasy ``Email``, zdefiniuj ją globalnie:
+Aby wysłać wiadomość e-mail, potrzebujemy nadawcy (nagłówka ``From``). Zamiast ustawiać go bezpośrednio w każdej wiadomości e-mail, zdefiniuj go globalnie:
 
 .. code-block:: diff
     :caption: patch_file
