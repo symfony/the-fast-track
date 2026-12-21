@@ -335,10 +335,10 @@ The same component also protects the admin login form against brute-force attack
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -19,6 +19,7 @@ security:
-             main:
+    @@ -21,6 +21,7 @@ security:
                  lazy: true
                  provider: app_user_provider
+                 user_checker_on_refresh: true
     +            login_throttling: ~
                  form_login:
                      login_path: app_login
