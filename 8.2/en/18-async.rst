@@ -613,6 +613,10 @@ To consume messages from PostgreSQL, we need to run the ``messenger:consume`` co
 
 Like for the Symfony CLI, Upsun manages restarts and logs.
 
+.. tip::
+
+    Checking a comment for spam mostly means waiting for the AI model to answer. To handle several messages at the same time in one worker, install the ``amphp/parallel`` package and add the ``--concurrency=4`` option to the ``messenger:consume`` command.
+
 .. index::
     single: Symfony CLI;cloud:log
 
