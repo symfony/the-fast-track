@@ -59,7 +59,7 @@ PHP
 
 Usaremos Docker para los servicios, pero me gusta tener PHP instalado en mi ordenador local por razones de rendimiento, estabilidad y simplicidad. Puedes pensar que soy de la vieja escuela, pero la combinación de un servicio local de PHP y Docker es la combinación perfecta para mí.
 
-Usa PHP 8.6 y comprueba que las siguientes extensiones de PHP están instaladas o instálalas ahora: ``intl`` , ``mbstring`` , ``pdo_pgsql`` , ``xsl`` , ``amqp`` , ``gd`` , ``openssl`` , ``sodium`` e ``iconv``. Opcionalmente también puedes instalar ``redis``, ``curl`` y ``zip``.
+Usa PHP 8.6 y comprueba que las siguientes extensiones de PHP están instaladas o instálalas ahora: ``intl``, ``mbstring``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``, ``openssl``, ``sodium`` e ``iconv``. Opcionalmente también puedes instalar ``redis``, ``curl`` y ``zip``.
 
 Puedes comprobar las extensiones habilitadas actualmente usando ``php -m``.
 
@@ -113,7 +113,7 @@ Comprueba que tu ordenador tiene todos los requisitos necesarios ejecutando el s
 
 Si quieres trabajar de forma aún más elegante, también puedes ejecutar el `proxy de Symfony`_ . Es opcional, pero te permite obtener un nombre de dominio local que termina en ``.wip`` para tu proyecto.
 
-Cuando ejecutemos un comando en una terminal, casi siempre le pondremos el prefijo ``symfony``, por ejemplo ``symfony composer``, en vez de sólo ``composer`` , o ``symfony console`` en lugar de ``./bin/console``.
+Cuando ejecutemos un comando en una terminal, casi siempre le pondremos el prefijo ``symfony``, por ejemplo ``symfony composer``, en vez de sólo ``composer``, o ``symfony console`` en lugar de ``./bin/console``.
 
 La razón principal es que la CLI de Symfony establece automáticamente algunas variables de entorno basadas en los servicios que se ejecutan en tu máquina a través de Docker. Estas variables de entorno están disponibles para las peticiones HTTP porque el servidor web local las inyecta automáticamente. Por lo tanto, el uso de ``symfony`` en la CLI asegura que tengas el mismo comportamiento en todos los componentes de tu entorno.
 

@@ -532,7 +532,7 @@ Reinicia el servidor web para que arranque el *worker* junto con él:
     $ symfony server:stop
     $ symfony server:start -d
 
-Si el consumidor dejara de trabajar por alguna razón (por quedarse sin memoria, por un fallo...), se reiniciará automáticamente. Y si el consumidor falla demasiado rápido, el comando Symfony desistirá de reiniciarlo.
+Si el consumidor dejara de trabajar por alguna razón (por quedarse sin memoria, por un fallo...), se reiniciará automáticamente. Y si el consumidor falla demasiado rápido, Symfony CLI desistirá de reiniciarlo.
 
 .. index::
     single: Symfony CLI;server:log
@@ -621,7 +621,7 @@ Para consumir mensajes de PostgreSQL, necesitamos ejecutar el comando ``messenge
                 # Consume "async" messages (as configured in the routing section of config/packages/messenger.yaml)
                 start: symfony console --time-limit=3600 --memory-limit=64M messenger:consume async
 
-Al igual que hace el comando Symfony, Upsun también gestiona los reinicios y los registros.
+Al igual que hace Symfony CLI, Upsun también gestiona los reinicios y los registros.
 
 .. tip::
 

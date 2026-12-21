@@ -268,7 +268,7 @@ Como el proxy inverso de Symfony soporta ESIs, vamos a comprobar sus registros (
     x-symfony-cache: GET /: miss, store; GET /conference_header: miss
     content-length: 50978
 
-Recarga la página un par de veces: la respuesta ``/`` se almacena en caché y la``/conference_header`` no. Hemos logrado algo maravilloso: tener toda la página en la caché pero con una parte dinámica.
+Recarga la página un par de veces: la respuesta ``/`` se almacena en caché y la ``/conference_header`` no. Hemos logrado algo maravilloso: tener toda la página en la caché pero con una parte dinámica.
 
 Sin embargo, esto no es lo que queremos. Vamos a incluir en la caché la página de cabecera durante una hora, independientemente de todo lo demás:
 
