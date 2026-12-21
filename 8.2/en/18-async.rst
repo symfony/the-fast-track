@@ -403,6 +403,52 @@ The configuration tells the bus to send instances of ``App\Message\CommentMessag
 
     Behind the scenes, Symfony uses the PostgreSQL builtin, performant, scalable, and transactional pub/sub system (``LISTEN``/``NOTIFY``). You can also read the RabbitMQ chapter if you want to use it instead of PostgreSQL as a message broker.
 
+.. index::
+    single: Test;Messenger
+
+The functional tests don't need to store messages in the database. Use an in-memory transport in the ``test`` environment instead:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/config/packages/messenger.yaml
+    +++ w/config/packages/messenger.yaml
+    @@ -17,3 +17,8 @@ messenger:
+
+             # Route your messages to the transports
+             App\Message\CommentMessage: async
+    +
+    +when@test:
+    +    messenger:
+    +        transports:
+    +            async: 'in-memory://'
+
+Messages sent to an in-memory transport can be inspected from the tests. Check that submitting a comment sends a message to the ``async`` transport:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/tests/Controller/ConferenceControllerTest.php
+    +++ w/tests/Controller/ConferenceControllerTest.php
+    @@ -5,6 +5,7 @@ namespace App\Tests\Controller;
+     use App\Enum\CommentState;
+     use App\Factory\CommentFactory;
+     use App\Factory\ConferenceFactory;
+    +use App\Message\CommentMessage;
+     use App\Repository\CommentRepository;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+    @@ -40,6 +41,7 @@ class ConferenceControllerTest extends WebTestCase
+                 'comment[photo]' => dirname(__DIR__, 2).'/public/images/under-construction.gif',
+             ]);
+             $this->assertResponseRedirects();
+    +        $this->assertQueuedMessageCount(1, 'async', CommentMessage::class);
+
+             // simulate comment validation
+             $comment = self::getContainer()->get(CommentRepository::class)->findOneByEmail($email);
+
+A test can also process the queued messages by calling ``consumeQueuedMessages('async')``; it runs a real worker, so any handler failure makes the test fail.
+
 Consuming Messages
 ------------------
 
