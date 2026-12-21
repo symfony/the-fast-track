@@ -24,6 +24,10 @@ Implementing this logic is not too complex, but you can imagine that adding more
 Describing Workflows
 --------------------
 
+.. index::
+    single: Attributes;AsWorkflow
+    single: Attributes;Transition
+
 The comment workflow can be described in a PHP class, next to the code that uses it:
 
 .. code-block:: php
@@ -195,7 +199,17 @@ The ``debug:autoconfiguration`` command lists the attributes and interfaces that
 
     $ symfony console debug:autoconfiguration workflow
 
-AUTOCONFIGURATION_OUTPUT
+    Autoconfiguration
+    =================
+
+     (only showing rules matching workflow)
+
+     An autoconfigured service is also configured by the following attributes, when they are used on its class or on one of its members.
+
+     Symfony\Component\Workflow\Attribute\AsWorkflow
+       Defines a workflow or a state machine from a class.
+
+Run it without any argument to discover all the attributes and interfaces you can use in your own classes.
 
 .. sidebar:: Going Further
 
