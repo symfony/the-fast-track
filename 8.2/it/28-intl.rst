@@ -268,15 +268,7 @@ Tradurre ogni singola frase su di un sito web di grandi dimensioni può essere n
                              </div>
                          </div>
 
-Il filtro ``trans`` di Twig permette di ottenere la traduzione di un valore nella localizzazione corrente. Se non viene trovata una traduzione, viene usata la localizzazione predefinita (*default locale*), come configurato in ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+Il filtro ``trans`` di Twig permette di ottenere la traduzione di un valore nella localizzazione corrente. Se non viene trovata una traduzione, viene usata la localizzazione predefinita (*default locale*), ``en`` a meno che non si modifichi l'impostazione ``default_locale`` della configurazione ``framework``.
 
 Si noti che la "scheda" della barra degli strumenti di debug, relativa alla traduzione, è diventata rossa:
 
@@ -297,7 +289,15 @@ Fare clic sulla "scheda" per elencare tutti i messaggi per i quali Symfony non h
 Aggiungere le traduzioni
 ------------------------
 
-Come abbiamo visto nella configurazione in ``config/packages/translation.yaml``, le traduzioni sono memorizzate in una cartella ``translations/``, creata automaticamente.
+Le traduzioni sono memorizzate in una cartella radice ``translations/``, creata automaticamente, come configurato in ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Invece di creare manualmente i file di traduzione, possiamo utilizzare il comando ``translation:extract``:
 
