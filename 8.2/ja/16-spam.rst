@@ -35,27 +35,43 @@ Symfony AI バンドルに依存させる
 
     Symfony AI はまだ新しい実験的なコンポーネント群です。API は Symfony 本体よりも速いペースで変わる可能性があります。
 
-OpenAI ブリッジのレシピが、既にプラットフォームを設定してくれています。 ``OPENAI_API_KEY`` 環境変数を参照しています（ ``.env`` に空のデフォルト値も追加されています）:
+バンドルのレシピが ``config/packages/ai.yaml`` を作成し、 OpenAI ブリッジのレシピが、既にその中でプラットフォームを設定してくれています。 ``OPENAI_API_KEY`` 環境変数を参照しています（ ``.env`` に空のデフォルト値も追加されています）:
 
 .. code-block:: yaml
-    :caption: config/packages/ai_open_ai_platform.yaml
+    :caption: config/packages/ai.yaml
     :class: ignore
 
     ai:
+        # see https://symfony.com/doc/current/ai/components/platform.html
         platform:
             openai:
                 api_key: '%env(OPENAI_API_KEY)%'
 
+        # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+        agent:
+
+        # see https://symfony.com/doc/current/ai/components/store.html
+        store:
+
 その上にデフォルトの *エージェント* を設定してください:
 
-.. code-block:: yaml
-    :caption: config/packages/ai.yaml
+.. code-block:: diff
+    :caption: patch_file
 
-    ai:
-        agent:
-            default:
-                platform: 'ai.platform.openai'
-                model: 'gpt-5-mini'
+    --- i/config/packages/ai.yaml
+    +++ w/config/packages/ai.yaml
+    @@ -6,6 +6,9 @@ ai:
+
+         # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+         agent:
+    +        default:
+    +            platform: 'ai.platform.openai'
+    +            model: 'gpt-6-luna'
+
+         # see https://symfony.com/doc/current/ai/components/store.html
+         store:
+
+コメントがスパムかどうかの判定は単純な分類タスクです。最も高性能な（そして最も高価な）モデルは必要ありません。 ``gpt-6-luna`` は、このような目的が絞られた大量のタスクに対して OpenAI の最も効率的なモデルです。
 
 環境変数を使用する
 ------------------
@@ -271,20 +287,13 @@ Symfony Rate Limiter コンポーネントを追加してください:
 .. code-block:: yaml
     :caption: config/packages/rate_limiter.yaml
 
-    framework:
-        rate_limiter:
-            comment_submission:
-                policy: 'fixed_window'
-                limit: 5
-                interval: '1 hour'
+    rate_limiter:
+        comment_submission:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
 
-    when@test:
-        framework:
-            rate_limiter:
-                comment_submission:
-                    limit: 1000
-
-自動テストは正当な理由で短時間にたくさんのコメントを投稿するので、 ``test`` 環境では制限を引き上げています。
+自動テストもコメントを投稿しますが、制限を引き上げる必要はありません: Symfony は各テストの後にレートリミッターをリセットします。
 
 ``#[RateLimit]`` アトリビュートでコメント投稿にリミッターを適用してください。デフォルトでは、クライアントは IP アドレスで識別されます:
 
@@ -314,6 +323,45 @@ Symfony Rate Limiter コンポーネントを追加してください:
 
 制限に達すると、Symfony は自動的に ``429 Too Many Requests`` レスポンスを返します。 ``Retry-After`` HTTP ヘッダーで、クライアントがいつ再試行できるかを伝えます。
 
+API ならそれで問題ありませんが、フォームを送信する人間には、もっと親切なメッセージを表示するべきです。コントローラーはこのような失敗から回復できます: アトリビュートの例外を型に指定した null 許容の引数を追加すると、 Symfony はエラーレスポンスを返す代わりに、その失敗をコントローラーに渡します:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Controller/ConferenceController.php
+    +++ w/src/Controller/ConferenceController.php
+    @@ -11,10 +11,12 @@ use App\SpamChecker;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+     use Symfony\Component\DependencyInjection\Attribute\Autowire;
+    +use Symfony\Component\Form\FormError;
+     use Symfony\Component\HttpFoundation\Request;
+     use Symfony\Component\HttpFoundation\Response;
+     use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+     use Symfony\Component\HttpKernel\Attribute\RateLimit;
+    +use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
+     use Symfony\Component\Routing\Attribute\Route;
+
+     final class ConferenceController extends AbstractController
+    @@ -41,11 +43,14 @@ final class ConferenceController extends AbstractController
+             SpamChecker $spamChecker,
+             #[Autowire('%photo_dir%')] string $photoDir,
+             #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
+    +        ?RateLimitExceededException $rateLimitExceeded = null,
+         ): Response {
+             $comment = new Comment();
+             $form = $this->createForm(CommentType::class, $comment);
+             $form->handleRequest($request);
+    -        if ($form->isSubmitted() && $form->isValid()) {
+    +        if ($rateLimitExceeded) {
+    +            $form->addError(new FormError('You have posted too many comments. Please try again later.'));
+    +        } elseif ($form->isSubmitted() && $form->isValid()) {
+                 $comment->setConference($conference);
+                 if ($photo = $form['photo']->getData()) {
+                     $filename = bin2hex(random_bytes(6)).'.'.$photo->guessExtension();
+
+コントローラーはいずれにせよ実行されるので、この引数をチェックしなければなりません: ここでは、投稿を処理する代わりにフォームにエラーを表示します。
+
 同じコンポーネントは、ブルートフォース攻撃から管理者のログインフォームも守ってくれます。ファイアウォールで *ログインスロットリング* を有効にするのは 1 行で済みます:
 
 .. code-block:: diff
@@ -321,10 +369,10 @@ Symfony Rate Limiter コンポーネントを追加してください:
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -19,6 +19,7 @@ security:
-             main:
+    @@ -21,6 +21,7 @@ security:
                  lazy: true
                  provider: app_user_provider
+                 user_checker_on_refresh: true
     +            login_throttling: ~
                  form_login:
                      login_path: app_login
