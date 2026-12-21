@@ -57,10 +57,10 @@ To test the HTTP cache strategy, enable the Symfony HTTP reverse proxy, but only
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -22,3 +22,7 @@ when@test:
+    @@ -14,3 +14,7 @@ framework:
+     when@test:
+         framework:
              test: true
-             session:
-                 storage_factory_id: session.storage.factory.mock_file
     +
     +when@dev:
     +    framework:
@@ -206,15 +206,15 @@ First, enable ESI support:
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -12,7 +12,7 @@ framework:
-             cookie_secure: auto
-             cookie_samesite: lax
+    @@ -8,7 +8,7 @@ framework:
+             isolate_attributes: true
+             handler_id: '%env(resolve:DATABASE_URL)%'
 
     -    #esi: true
     +    esi: true
          #fragments: true
-         php_errors:
-             log: true
+
+     when@test:
 
 .. index::
     single: Twig;render_esi
@@ -404,10 +404,10 @@ Now that everything is validated, disable it; Varnish will take over in producti
 
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -14,7 +14,3 @@ when@test:
+    @@ -14,7 +14,3 @@ framework:
+     when@test:
+         framework:
              test: true
-             session:
-                 storage_factory_id: session.storage.factory.mock_file
     -
     -when@dev:
     -    framework:

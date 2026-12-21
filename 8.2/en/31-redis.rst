@@ -61,11 +61,15 @@ Here is how you can add Redis to your project in one patch:
        database_data:
     --- i/config/packages/framework.yaml
     +++ w/config/packages/framework.yaml
-    @@ -4,3 +4,3 @@ framework:
+    @@ -6,7 +6,7 @@ framework:
          # Note that the session will be started ONLY if you read or write from it.
          session:
+             isolate_attributes: true
     -        handler_id: '%env(resolve:DATABASE_URL)%'
     +        handler_id: '%env(REDIS_URL)%'
+
+         esi: true
+         #fragments: true
 
 Isn't it *beautiful*?
 
