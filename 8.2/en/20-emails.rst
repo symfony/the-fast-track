@@ -61,7 +61,7 @@ In the message handler, let's replace the auto-validation logic:
              private ?LoggerInterface $logger = null,
          ) {
          }
-    @@ -42,8 +47,13 @@ class CommentMessageHandler
+    @@ -42,8 +47,12 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
              } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
@@ -70,7 +70,6 @@ In the message handler, let's replace the auto-validation logic:
     +            $this->mailer->send((new NotificationEmail())
     +                ->subject('New comment posted')
     +                ->htmlTemplate('emails/comment_notification.html.twig')
-    +                ->from($this->adminEmail)
     +                ->to($this->adminEmail)
     +                ->context(['comment' => $comment])
     +            );
@@ -80,7 +79,7 @@ In the message handler, let's replace the auto-validation logic:
 
 The ``MailerInterface`` is the main entry point and allows to ``send()`` emails.
 
-To send an email, we need a sender (the ``From``/``Sender`` header). Instead of setting it explicitly on the Email instance, define it globally:
+To send an email, we need a sender (the ``From`` header). Instead of setting it explicitly on each email, define it globally:
 
 .. code-block:: diff
     :caption: patch_file
@@ -91,8 +90,8 @@ To send an email, we need a sender (the ``From``/``Sender`` header). Instead of 
      # yaml-language-server: $schema=../schema.json
      mailer:
          dsn: '%env(MAILER_DSN)%'
-    +    envelope:
-    +        sender: "%admin_email%"
+    +    headers:
+    +        From: "%admin_email%"
 
 Extending the Notification Email Template
 -----------------------------------------

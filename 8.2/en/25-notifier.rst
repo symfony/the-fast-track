@@ -155,14 +155,13 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
              private ImageOptimizer $imageOptimizer,
              #[Autowire('%photo_dir%')] private string $photoDir,
              private ?LoggerInterface $logger = null,
-    @@ -50,13 +50,7 @@ class CommentMessageHandler
+    @@ -50,12 +50,7 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
              } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
     -            $this->mailer->send((new NotificationEmail())
     -                ->subject('New comment posted')
     -                ->htmlTemplate('emails/comment_notification.html.twig')
-    -                ->from($this->adminEmail)
     -                ->to($this->adminEmail)
     -                ->context(['comment' => $comment])
     -            );
