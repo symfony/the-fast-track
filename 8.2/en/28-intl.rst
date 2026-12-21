@@ -268,18 +268,7 @@ Translating every single sentence on a large website can be tedious, but fortuna
                              </div>
                          </div>
 
-The ``trans`` Twig filter looks for a translation of the given input to the current locale. If not found, it falls back to the *default locale* as configured in ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :class: ignore
-    :emphasize-lines: 2
-
-    framework:
-        default_locale: en
-        translator:
-            default_path: '%kernel.project_dir%/translations'
-            fallbacks:
-                - en
+The ``trans`` Twig filter looks for a translation of the given input to the current locale. If not found, it falls back to the *default locale*, ``en`` unless you change the ``default_locale`` setting of the ``framework`` configuration.
 
 Notice that the web debug toolbar translation "tab" has turned red:
 
@@ -300,7 +289,15 @@ Click on the "tab" to list all messages for which Symfony did not find a transla
 Providing Translations
 ----------------------
 
-As you might have seen in ``config/packages/translation.yaml``, translations are stored under a ``translations/`` root directory, which has been created automatically for us.
+Translations are stored under a ``translations/`` root directory, which has been created automatically for us, as configured in ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Instead of creating the translation files by hand, use the ``translation:extract`` command:
 

@@ -285,18 +285,16 @@ Configure a limiter that accepts at most 5 comments per hour from the same clien
 .. code-block:: yaml
     :caption: config/packages/rate_limiter.yaml
 
-    framework:
-        rate_limiter:
-            comment_submission:
-                policy: 'fixed_window'
-                limit: 5
-                interval: '1 hour'
+    rate_limiter:
+        comment_submission:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
 
     when@test:
-        framework:
-            rate_limiter:
-                comment_submission:
-                    limit: 1000
+        rate_limiter:
+            comment_submission:
+                limit: 1000
 
 Automated tests legitimately submit many comments in a short period of time, so the limit is raised for the ``test`` environment.
 
