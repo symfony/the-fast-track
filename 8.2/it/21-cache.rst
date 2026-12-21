@@ -68,7 +68,7 @@ Per testare la strategia di cache HTTP, occorre abilitare il reverse proxy HTTP 
     +            enabled: true
     +            cache_status: 'Symfony'
 
-Oltre a essere un vero e proprio reverse proxy HTTP, il reverse proxy HTTP di Symfony (tramite la libreria ``HttpCache``) aggiunge alcune informazioni di debug negli header HTTP. Questo aiuta durante la validazione degli header per la cache che abbiamo impostato.
+Oltre a essere un vero e proprio reverse proxy HTTP, il reverse proxy HTTP di Symfony (tramite la classe ``HttpCache``) aggiunge alcune informazioni di debug negli header HTTP. Questo aiuta durante la validazione degli header per la cache che abbiamo impostato. L'opzione ``cache_status`` abilita anche l'header standard ``Cache-Status``, che indica come una cache ha gestito la richiesta; i reverse proxy e le CDN usano lo stesso header.
 
 Controlliamo l'homepage:
 
@@ -94,9 +94,9 @@ Controlliamo l'homepage:
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-Durante la prima richiesta, il server di cache ci informa che non ha trovato la risposta nella cache (``miss``) e ha memorizzato (``store``) la risposta nella cache. Controllare l'intestazione HTTP chiamata ``cache-control`` per vedere la strategia di cache configurata.
+Durante la prima richiesta, il server di cache ci informa che la richiesta è stata inoltrata all'applicazione perché la risposta non era nella cache (``miss``) e che la risposta è stata memorizzata (``stored``); l'header di debug ``x-symfony-cache`` dice la stessa cosa. Controllare l'intestazione HTTP chiamata ``cache-control`` per vedere la strategia di cache configurata.
 
-Nelle successive richieste, le risposte vengono prese dalla cache (anche l'header HTTP ``age`` è stato aggiornato):
+Nelle successive richieste, la risposta viene presa dalla cache: è un ``hit``, ancora valido per 3457 secondi (anche l'header HTTP ``age`` è stato aggiornato):
 
 .. code-block:: text
     :class: ignore

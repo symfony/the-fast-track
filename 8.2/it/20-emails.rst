@@ -79,7 +79,7 @@ Nel gestore dei messaggi, sostituiamo la logica di auto-validazione:
 
 L'interfaccia ``MailerInterface`` è il punto di ingresso principale e permette di inviare e-mail tramite il metodo ``send()``.
 
-Per inviare un'e-mail abbiamo bisogno di un mittente (l'intestazione ``From`` o ``Sender``). Invece di impostarlo esplicitamente nell'istanza della classe Email, definiamolo globalmente:
+Per inviare un'e-mail abbiamo bisogno di un mittente (l'intestazione ``From``). Invece di impostarlo esplicitamente su ogni e-mail, definiamolo globalmente:
 
 .. code-block:: diff
     :caption: patch_file

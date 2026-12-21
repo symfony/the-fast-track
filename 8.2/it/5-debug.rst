@@ -32,6 +32,8 @@ Ogni volta che ci sarà un problema con il codice, vedremo una pagina d'eccezion
     :align: center
     :figclass: with-browser
 
+La pagina si concentra sul nostro codice: lo stack trace nasconde i frame dei pacchetti di terze parti finché non li richiediamo. E quando serve aiuto, il pulsante "Copy as text" copia l'errore, il suo stack trace e i log, pronti per essere incollati in una segnalazione di bug o in una conversazione con un assistente di intelligenza artificiale.
+
 Prendetevi un po' di tempo per esplorare le informazioni all'interno del Profiler di Symfony, cliccandoci sopra.
 
 .. index::
@@ -125,6 +127,18 @@ Nell'ambiente di sviluppo, quando viene lanciata un'eccezione, Symfony mostra un
     +xdebug.file_link_format=vscode://file/%f:%l
 
 I file collegati non sono limitati alle eccezioni. Per esempio, il controller nella barra degli strumenti di debug diventa cliccabile dopo aver configurato l'IDE.
+
+L'IDE può anche aiutare con i file di configurazione. Ogni file in ``config/packages/`` inizia con un commento che punta a ``config/schema.json``, uno schema JSON che Symfony genera a partire da tutti i pacchetti installati:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+Con l'estensione YAML installata, Visual Studio Code legge questo schema per completare automaticamente i nomi delle opzioni, mostrarne la documentazione e segnalare i valori non validi.
 
 Debug in produzione
 -------------------

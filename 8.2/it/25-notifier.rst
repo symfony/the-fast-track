@@ -171,7 +171,7 @@ Invece di avvisare l'amministratore che un commento è stato appena pubblicato, 
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-Il metodo ``getAdminRecipients()`` restituisce i destinatari "amministratori" come configurato nelle impostazioni del Notifier; aggiorniamolo ora per aggiungere il nostro indirizzo email:
+Il servizio ``AdminRecipientsProviderInterface`` restituisce i destinatari "amministratori" come configurato nelle impostazioni del Notifier; aggiorniamolo ora per aggiungere il nostro indirizzo email:
 
 .. code-block:: diff
     :caption: patch_file
