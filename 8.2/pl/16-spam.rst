@@ -35,27 +35,43 @@ Zamiast samodzielnie wywoływać API HTTP modelu, użyjemy Symfony AI Bundle. Do
 
     Symfony AI to młody zestaw komponentów, wciąż eksperymentalny: jego API mogą ewoluować szybciej niż reszta Symfony.
 
-Przepis mostka OpenAI skonfigurował już dla nas platformę; odwołuje się do zmiennej środowiskowej ``OPENAI_API_KEY`` (i dodał dla niej pustą wartość domyślną w ``.env``):
+Przepis Symfony AI Bundle utworzył plik ``config/packages/ai.yaml``, a przepis mostka OpenAI skonfigurował już w nim dla nas platformę; odwołuje się do zmiennej środowiskowej ``OPENAI_API_KEY`` (i dodał dla niej pustą wartość domyślną w ``.env``):
 
 .. code-block:: yaml
-    :caption: config/packages/ai_open_ai_platform.yaml
+    :caption: config/packages/ai.yaml
     :class: ignore
 
     ai:
+        # see https://symfony.com/doc/current/ai/components/platform.html
         platform:
             openai:
                 api_key: '%env(OPENAI_API_KEY)%'
 
+        # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+        agent:
+
+        # see https://symfony.com/doc/current/ai/components/store.html
+        store:
+
 Skonfiguruj na tej podstawie domyślnego *agenta*:
 
-.. code-block:: yaml
-    :caption: config/packages/ai.yaml
+.. code-block:: diff
+    :caption: patch_file
 
-    ai:
-        agent:
-            default:
-                platform: 'ai.platform.openai'
-                model: 'gpt-5-mini'
+    --- i/config/packages/ai.yaml
+    +++ w/config/packages/ai.yaml
+    @@ -6,6 +6,9 @@ ai:
+
+         # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+         agent:
+    +        default:
+    +            platform: 'ai.platform.openai'
+    +            model: 'gpt-6-luna'
+
+         # see https://symfony.com/doc/current/ai/components/store.html
+         store:
+
+Decyzja, czy komentarz jest spamem, to proste zadanie klasyfikacji: nie ma potrzeby używania najbardziej zaawansowanego (i najdroższego) modelu. ``gpt-6-luna`` to najwydajniejszy model OpenAI do takich wąsko określonych zadań o dużej skali.
 
 Korzystanie ze zmiennych środowiskowych
 ----------------------------------------
@@ -271,20 +287,13 @@ Skonfiguruj limiter, który akceptuje najwyżej 5 komentarzy na godzinę od tego
 .. code-block:: yaml
     :caption: config/packages/rate_limiter.yaml
 
-    framework:
-        rate_limiter:
-            comment_submission:
-                policy: 'fixed_window'
-                limit: 5
-                interval: '1 hour'
+    rate_limiter:
+        comment_submission:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
 
-    when@test:
-        framework:
-            rate_limiter:
-                comment_submission:
-                    limit: 1000
-
-Zautomatyzowane testy zgodnie z prawem wysyłają wiele komentarzy w krótkim czasie, więc limit jest podniesiony dla środowiska ``test``.
+Zautomatyzowane testy również wysyłają komentarze, ale nie potrzebują wyższego limitu: Symfony resetuje limitery po każdym teście.
 
 Wymuś limiter na wysyłanych komentarzach za pomocą atrybutu ``#[RateLimit]``; domyślnie identyfikuje on klientów na podstawie ich adresu IP:
 
@@ -314,6 +323,45 @@ Zwróć uwagę na argument ``methods``: przeglądanie strony konferencji to żą
 
 Gdy limit zostanie osiągnięty, Symfony automatycznie zwraca odpowiedź ``429 Too Many Requests`` z nagłówkiem HTTP ``Retry-After``, który informuje klienta, kiedy może ponowić próbę.
 
+To wystarcza w przypadku API, ale człowiek wysyłający formularz zasługuje na bardziej przyjazny komunikat. Kontroler może poradzić sobie z takim niepowodzeniem: dodaj argument dopuszczający wartość null (ang. nullable) o typie wyjątku tego atrybutu, a Symfony przekaże informację o niepowodzeniu do kontrolera zamiast zwracać odpowiedź z błędem:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Controller/ConferenceController.php
+    +++ w/src/Controller/ConferenceController.php
+    @@ -11,10 +11,12 @@ use App\SpamChecker;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+     use Symfony\Component\DependencyInjection\Attribute\Autowire;
+    +use Symfony\Component\Form\FormError;
+     use Symfony\Component\HttpFoundation\Request;
+     use Symfony\Component\HttpFoundation\Response;
+     use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+     use Symfony\Component\HttpKernel\Attribute\RateLimit;
+    +use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
+     use Symfony\Component\Routing\Attribute\Route;
+
+     final class ConferenceController extends AbstractController
+    @@ -41,11 +43,14 @@ final class ConferenceController extends AbstractController
+             SpamChecker $spamChecker,
+             #[Autowire('%photo_dir%')] string $photoDir,
+             #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
+    +        ?RateLimitExceededException $rateLimitExceeded = null,
+         ): Response {
+             $comment = new Comment();
+             $form = $this->createForm(CommentType::class, $comment);
+             $form->handleRequest($request);
+    -        if ($form->isSubmitted() && $form->isValid()) {
+    +        if ($rateLimitExceeded) {
+    +            $form->addError(new FormError('You have posted too many comments. Please try again later.'));
+    +        } elseif ($form->isSubmitted() && $form->isValid()) {
+                 $comment->setConference($conference);
+                 if ($photo = $form['photo']->getData()) {
+                     $filename = bin2hex(random_bytes(6)).'.'.$photo->guessExtension();
+
+Ponieważ kontroler i tak zostaje wykonany, musi sprawdzić ten argument: tutaj wyświetla błąd w formularzu zamiast obsługiwać przesłane dane.
+
 Ten sam komponent chroni również formularz logowania administratora przed atakami brute-force; włączenie *ograniczania logowania* (ang. login throttling) na firewallu zajmuje jedną linię:
 
 .. code-block:: diff
@@ -321,10 +369,10 @@ Ten sam komponent chroni również formularz logowania administratora przed atak
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -19,6 +19,7 @@ security:
-             main:
+    @@ -21,6 +21,7 @@ security:
                  lazy: true
                  provider: app_user_provider
+                 user_checker_on_refresh: true
     +            login_throttling: ~
                  form_login:
                      login_path: app_login
