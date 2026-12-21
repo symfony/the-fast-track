@@ -79,7 +79,7 @@ Dans le gestionnaire de messages, remplaçons la logique d'auto-validation :
 
 L'interface ``MailerInterface`` est le point d'entrée principal et permet d'envoyer des emails avec ``send()``.
 
-Pour envoyer un email, nous avons besoin d'un expéditeur (l'en-tête   ``From``/``Sender``). Au lieu de le définir explicitement sur l'instance Email, définissez-le globalement :
+Pour envoyer un email, nous avons besoin d'un expéditeur (l'en-tête ``From``). Au lieu de le définir explicitement sur chaque email, définissez-le globalement :
 
 .. code-block:: diff
     :caption: patch_file
