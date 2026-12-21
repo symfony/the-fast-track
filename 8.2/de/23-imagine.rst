@@ -46,7 +46,7 @@ Lass uns einen neuen ``ready``-Zustand und einen ``optimize``-Übergang hinzufü
 .. index::
     single: Command;workflow:dump
 
-Erzeuge eine Visualisierung der neuen Workflow-Konfiguration, um zu überprüfen, ob sie beschreibt, was wir wollen:
+Erzeuge eine Visualisierung der neuen Workflow-Definition, um zu überprüfen, ob sie beschreibt, was wir wollen:
 
 .. code-block:: terminal
     :class: ignore
