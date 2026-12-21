@@ -445,7 +445,7 @@ Zaktualizuj plik tłumaczenia poprzez dodanie nowej wiadomości:
      </file>
      </xliff>
 
-Jeszcze nie skończyliśmy, ponieważ musimy teraz zadbać o tłumaczenie na język angielski. Utwórz plik``translations/messages+intl-icu.en.xlf``:
+Jeszcze nie skończyliśmy, ponieważ musimy teraz zadbać o tłumaczenie na język angielski. Utwórz plik ``translations/messages+intl-icu.en.xlf``:
 
 .. code-block:: xml
     :caption: translations/messages+intl-icu.en.xlf
