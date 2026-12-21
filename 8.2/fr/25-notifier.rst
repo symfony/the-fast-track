@@ -171,7 +171,7 @@ Au lieu d'envoyer un email via ``MailerInterface`` pour avertir l'admin qu'un co
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-La méthode ``getAdminRecipients()`` retourne les destinataires admin tels que configurés dans la configuration du notifier ; mettez-la à jour maintenant pour ajouter votre propre adresse email :
+Le service ``AdminRecipientsProviderInterface`` retourne les destinataires admin tels que configurés dans la configuration du notifier ; mettez-la à jour maintenant pour ajouter votre propre adresse email :
 
 .. code-block:: diff
     :caption: patch_file

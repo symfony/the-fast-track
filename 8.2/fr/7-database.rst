@@ -183,7 +183,7 @@ Accéder à la base de données d'Upsun
 
 PostgreSQL fonctionne maintenant localement via Docker et en production sur Upsun.
 
-Comme nous venons de le voir, exécuter``symfony run psql`` permet de se connecter automatiquement à la base de données hébergée avec Docker grâce aux variables d'environnement exposées par ``symfony run``.
+Comme nous venons de le voir, exécuter ``symfony run psql`` permet de se connecter automatiquement à la base de données hébergée avec Docker grâce aux variables d'environnement exposées par ``symfony run``.
 
 .. index::
     single: Upsun;Tunnel

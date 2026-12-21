@@ -69,7 +69,7 @@ Tester le SpamChecker est un défi car nous ne voulons certainement pas utiliser
          }
      }
 
-La classe ``InMemoryPlatform`` implémente l'interface de la plateforme sans appeler aucune API externe. À partir d'un callable, elle peut simuler n'importe quel comportement, y compris des échecs. Nous l'enveloppons dans un véritable ``Agent`` afin que la logique du ``SpamChecker`` soit testée pour de vrai.
+La classe ``MockPlatformFactory`` crée une plateforme qui n'appelle jamais aucune API externe : elle retourne la réponse donnée ou, à partir d'un callable, peut simuler n'importe quel comportement, y compris des échecs. Nous l'enveloppons dans un véritable ``Agent`` afin que la logique du ``SpamChecker`` soit testée pour de vrai.
 
 Quand le modèle est indisponible, les commentaires doivent parvenir à un modérateur humain : le score attendu est ``1``.
 

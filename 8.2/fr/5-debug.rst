@@ -32,6 +32,8 @@ Chaque fois qu'il y a un problème avec votre code, vous verrez une page d'excep
     :align: center
     :figclass: with-browser
 
+La page se concentre sur votre propre code : la *stack trace* masque les appels des paquets tiers jusqu'à ce que vous demandiez à les voir. Et quand vous avez besoin d'aide, le bouton "Copy as text" copie l'erreur, sa *stack trace* et les logs, prêts à être collés dans un rapport de bug ou dans une conversation avec un assistant IA.
+
 Prenez le temps d'explorer les informations à l'intérieur du profileur Symfony en cliquant partout.
 
 .. index::
@@ -125,6 +127,18 @@ En environnement de développement, lorsqu'une exception est levée, Symfony aff
     +xdebug.file_link_format=vscode://file/%f:%l
 
 Les fichiers liés ne sont pas limités à des exceptions. Par exemple, le contrôleur dans la *web debug toolbar* devient cliquable après avoir configuré l'IDE.
+
+Votre IDE peut aussi vous aider avec les fichiers de configuration. Chaque fichier de ``config/packages/`` commence par un commentaire qui pointe vers ``config/schema.json``, un schéma JSON que Symfony génère à partir de tous les paquets installés :
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+Avec l'extension YAML installée, Visual Studio Code lit ce schéma pour auto-compléter les noms des options, afficher leur documentation et signaler les valeurs invalides.
 
 Déboguer en production
 -----------------------

@@ -59,9 +59,9 @@ PHP
 
 Nous utiliserons Docker pour les services, mais j'aime avoir PHP installé sur mon ordinateur local pour des raisons de performance, de stabilité et de simplicité. C'est peut-être vieux jeu, mais la combinaison d'un PHP local et des services Docker est parfaite pour moi.
 
-Utilisez PHP 8.5 et vérifiez que les extensions PHP suivantes sont installées,
-ou installez-les maintenant : ``intl``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``,
-``openssl``, ``sodium`` et ``iconv``. Installez aussi, de manière optionnelle,
+Utilisez PHP 8.6 et vérifiez que les extensions PHP suivantes sont installées,
+ou installez-les maintenant : ``intl``, ``mbstring``, ``pdo_pgsql``, ``xsl``, ``amqp``,
+``gd``, ``openssl``, ``sodium`` et ``iconv``. Installez aussi, de manière optionnelle,
 ``redis``, ``curl`` et ``zip``.
 
 Vous pouvez vérifier les extensions actuellement activées avec ``php -m``.
