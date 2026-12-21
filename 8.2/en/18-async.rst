@@ -59,8 +59,8 @@ Modify the migration to update all existing comments to be ``published`` by defa
 .. code-block:: diff
     :caption: patch_file
 
-    --- i/migrations/Version00000000000000.php
-    +++ w/migrations/Version00000000000000.php
+    --- i/src/Migrations/Version00000000000000.php
+    +++ w/src/Migrations/Version00000000000000.php
     @@ -21,6 +21,7 @@ final class Version00000000000000 extends AbstractMigration
          {
              // this up() migration is auto-generated, please modify it to your needs
