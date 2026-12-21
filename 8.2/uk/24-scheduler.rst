@@ -270,7 +270,7 @@ Upsun також підтримує завдання cron на рівні опе
 
     * `Документація компонента Scheduler`_;
 
-    * `Синтаксис сron/сrontab`_;
+    * `Синтаксис cron/crontab`_;
 
     * `Репозиторій Croncape`_;
 
@@ -279,7 +279,7 @@ Upsun також підтримує завдання cron на рівні опе
     * `Шпаргалка по Symfony Console`_.
 
 .. _`Документація компонента Scheduler`: https://symfony.com/doc/current/scheduler.html
-.. _`Синтаксис сron/сrontab`: https://en.wikipedia.org/wiki/Cron
+.. _`Синтаксис cron/crontab`: https://en.wikipedia.org/wiki/Cron
 .. _`Репозиторій Croncape`: https://github.com/symfonycorp/croncape
 .. _`Команди Symfony Console`: https://symfony.com/doc/current/console.html
 .. _`Шпаргалка по Symfony Console`: https://github.com/andreia/symfony-cheat-sheets/blob/master/Symfony4/console_en_42.pdf
