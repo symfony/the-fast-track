@@ -79,7 +79,7 @@ Lass uns im Message-Handler die automatische Validierungslogik ersetzen.
 
 Das ``MailerInterface`` ist der Haupteinstiegspunkt und ermöglicht das Senden von E-Mails mittels ``send()``.
 
-Um eine E-Mail zu senden, benötigen wir einen Absender (den ``From``/``Sender``-Header). Anstatt ihn explizit für diese E-Mail-Instanz zu setzen, definiere ihn global:
+Um eine E-Mail zu senden, benötigen wir einen Absender (den ``From``-Header). Anstatt ihn explizit für jede E-Mail zu setzen, definiere ihn global:
 
 .. code-block:: diff
     :caption: patch_file

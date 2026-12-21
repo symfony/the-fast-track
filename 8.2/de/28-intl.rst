@@ -268,15 +268,7 @@ Die Übersetzung jedes einzelnen Satzes auf einer großen Website kann mühsam s
                              </div>
                          </div>
 
-Der Twig-Filter ``trans`` sucht nach einer Übersetzung der gegebenen Eingabe in die aktuelle Sprache. Wenn sie nicht gefunden wird, wird sie auf die *Standard-Sprache* zurückgesetzt, die in ``config/packages/translation.yaml`` konfiguriert ist:
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+Der Twig-Filter ``trans`` sucht nach einer Übersetzung der gegebenen Eingabe in die aktuelle Sprache. Wenn sie nicht gefunden wird, wird sie auf die *Standard-Sprache* zurückgesetzt, also ``en``, es sei denn, Du änderst die ``default_locale``-Einstellung der ``framework``-Konfiguration.
 
 Beachte, dass der Translation-"Tab" in der Web-Debug-Toolbar rot geworden ist:
 
@@ -297,7 +289,15 @@ Klicke auf den "Tab", um alle Nachrichten aufzulisten, für die Symfony keine Ü
 Übersetzungen erstellen
 ------------------------
 
-Wie Du vielleicht schon in ``config/packages/translation.yaml`` gesehen hast, werden Übersetzungen in einem ``translations/``-Stammverzeichnis gespeichert, das automatisch für uns erstellt wurde.
+Übersetzungen werden in einem ``translations/``-Stammverzeichnis gespeichert, das automatisch für uns erstellt wurde, wie in ``config/packages/translation.yaml`` konfiguriert:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Verwende den ``translation:extract``-Befehl, anstatt die Übersetzungsdateien manuell zu erstellen:
 

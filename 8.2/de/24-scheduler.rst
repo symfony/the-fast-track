@@ -18,9 +18,9 @@ Erstelle ein paar Hilfsmethoden im Kommentar-Repository, um abgelehnte Kommentar
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -5,7 +5,9 @@ namespace App\Repository;
-     use App\Entity\Comment;
+    @@ -6,7 +6,9 @@ use App\Entity\Comment;
      use App\Entity\Conference;
+     use App\Enum\CommentState;
      use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
     +use Doctrine\Common\Collections\ArrayCollection;
      use Doctrine\Persistence\ManagerRegistry;
@@ -28,7 +28,7 @@ Erstelle ein paar Hilfsmethoden im Kommentar-Repository, um abgelehnte Kommentar
      use Doctrine\ORM\Tools\Pagination\Paginator;
 
      /**
-    @@ -13,6 +15,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -14,6 +16,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
       */
      class CommentRepository extends ServiceEntityRepository
      {
@@ -37,7 +37,7 @@ Erstelle ein paar Hilfsmethoden im Kommentar-Repository, um abgelehnte Kommentar
          public const COMMENTS_PER_PAGE = 2;
 
          public function __construct(ManagerRegistry $registry)
-    @@ -20,6 +24,27 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -21,6 +25,27 @@ class CommentRepository extends ServiceEntityRepository
              parent::__construct($registry, Comment::class);
          }
 
@@ -56,8 +56,8 @@ Erstelle ein paar Hilfsmethoden im Kommentar-Repository, um abgelehnte Kommentar
     +        return $this->createQueryBuilder('c')
     +            ->andWhere('c.state = :state_rejected or c.state = :state_spam')
     +            ->andWhere('c.createdAt < :date')
-    +            ->setParameter('state_rejected', 'rejected')
-    +            ->setParameter('state_spam', 'spam')
+    +            ->setParameter('state_rejected', CommentState::Rejected)
+    +            ->setParameter('state_spam', CommentState::Spam)
     +            ->setParameter('date', new \DateTimeImmutable(-self::DAYS_BEFORE_REJECTED_REMOVAL.' days'))
     +        ;
     +    }
@@ -180,11 +180,27 @@ Das Attribut registriert den Befehl im Standard-*Schedule* mit einem Cron-Ausdru
 
     $ symfony console debug:scheduler
 
-Ein Schedule wird als gewöhnlicher Messenger-Transport mit seinem Namen bereitgestellt; konsumiere ihn wie jeden anderen Transport:
+Ein Schedule wird als gewöhnlicher Messenger-Transport mit seinem Namen bereitgestellt; konsumiere ihn wie jeden anderen Transport, im selben Worker:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -8,5 +8,5 @@ http:
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+         messenger_consume_async:
+    -        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async', 'scheduler_default']
+             watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+Starte den Webserver neu, um den Worker neu zu starten:
 
 .. code-block:: terminal
 
-    $ symfony run -d symfony console messenger:consume scheduler_default -vv
+    $ symfony server:stop
+    $ symfony server:start -d
 
 Den Schedule deployen
 ---------------------
@@ -207,6 +223,24 @@ Auf Upsun konsumiert der Worker nur den ``async``-Transport. Lass ihn auch den S
     +                    start: symfony console --time-limit=3600 --memory-limit=64M messenger:consume async scheduler_default
 
 Mehr braucht es nicht: kein Crontab, kein zusätzlicher Prozess; der Zeitplan lebt im PHP-Code, direkt neben der Aufgabe, die er auslöst, und wird wie der Rest der Anwendung deployt und versioniert.
+
+Aber was passiert, wenn der Worker um 23:50 Uhr nicht läuft? Upsun startet ihn jede Stunde neu (``--time-limit=3600``), und ein Deployment stoppt ihn für eine kurze Zeit. Das Recipe des Schedulers hat sich in ``config/packages/scheduler.yaml`` darum gekümmert:
+
+.. code-block:: yaml
+    :caption: config/packages/scheduler.yaml
+    :class: ignore
+
+    scheduler:
+        # send the scheduled messages to the Messenger transports routed for their class
+        use_messenger_routing: true
+
+        schedules:
+            default:
+                # run the tasks missed while no worker was running, once
+                stateful: true
+                process_only_last_missed_run: true
+
+Der Standard-Schedule ist *stateful* (zustandsbehaftet): Er merkt sich, wann seine Aufgaben zuletzt ausgeführt wurden, sodass ein neuer Worker die verpasste Bereinigung ausführt, sobald er startet, und zwar nur einmal, selbst wenn er mehrere Nächte verpasst hat.
 
 Was ist mit System-Crons?
 -------------------------

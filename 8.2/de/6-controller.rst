@@ -37,7 +37,7 @@ Ein Konfigurationsformat auswählen
 
 Bevor wir den ersten Controller des Projekts erstellen, müssen wir uns entscheiden, welches Konfigurationsformat wir verwenden wollen. Symfony unterstützt YAML, XML, PHP und PHP-Attribute nativ.
 
-Für die *Konfiguration in Bezug auf Pakete* ist *YAML* die beste Wahl. Dies ist das Format, das im ``config/`` Verzeichnis verwendet wird. Häufig, wenn Du ein neues Paket installierst, wird das Recipe dieses Pakets eine neue Datei mit der Endung in ``.yaml`` zu diesem Verzeichnis hinzufügen.
+Für die *Konfiguration in Bezug auf Pakete* ist *YAML* die beste Wahl. Dies ist das Format, das im ``config/`` Verzeichnis verwendet wird. Häufig, wenn Du ein neues Paket installierst, wird das Recipe dieses Pakets eine neue Datei mit der Endung ``.yaml`` zu diesem Verzeichnis hinzufügen. Jede Datei konfiguriert ein Paket unter einem Root-Schlüssel, der nach ihm benannt ist: ``config/packages/mailer.yaml`` beginnt mit ``mailer:``, ``config/packages/messenger.yaml`` mit ``messenger:``, und der ``framework:``-Schlüssel enthält nur die Einstellungen des Frameworks selbst, wie Sessions oder den HTTP-Cache.
 
 Für die *Konfiguration von PHP-Code* sind *Attribute* eine bessere Wahl, da sie nahe am Code hinterlegt sind. Lass mich das an einem Beispiel erklären: Wenn eine Request eingeht, muss eine Konfiguration Symfony mitteilen, dass der Requestpfad von einem bestimmten Controller (einer PHP-Klasse) behandelt werden soll. Bei der Verwendung von YAML-, XML- oder PHP-Konfigurationsformaten sind zwei Dateien beteiligt (die Konfigurationsdatei und die PHP-Controller-Datei). Bei der Verwendung von Attributen erfolgt die Konfiguration direkt in der Controller-Klasse.
 
@@ -241,7 +241,7 @@ Debug Variablen
     single: VarDumper
     single: dump
 
-Die Symfony``dump()``-Funktion ist ein großartiger Debug-Helfer. Er ist immer verfügbar und erlaubt Dir komplexe Variablen in einem guten und interaktiven Format zu exportieren.
+Die ``dump()``-Funktion von Symfony ist ein großartiger Debug-Helfer. Er ist immer verfügbar und erlaubt Dir komplexe Variablen in einem guten und interaktiven Format zu exportieren.
 
 Ändere ``src/Controller/ConferenceController.php`` für einen Moment um das Request-Objekt zu exportieren:
 

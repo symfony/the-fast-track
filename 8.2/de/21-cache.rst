@@ -68,7 +68,7 @@ Aktiviere den Symfony HTTP-Reverse-Proxy um die HTTP-Cache-Strategie zu testen, 
     +            enabled: true
     +            cache_status: 'Symfony'
 
-Der Symfony HTTP-Reverse-Proxy (über die ``HttpCache``-Klasse) ist nicht nur ein vollwertiger HTTP-Reverse-Proxy, sondern fügt auch einige nützliche Debug-Informationen als HTTP-Header hinzu. Das hilft sehr bei der Validierung der von uns eingestellten Cache-Header.
+Der Symfony HTTP-Reverse-Proxy (über die ``HttpCache``-Klasse) ist nicht nur ein vollwertiger HTTP-Reverse-Proxy, sondern fügt auch einige nützliche Debug-Informationen als HTTP-Header hinzu. Das hilft sehr bei der Validierung der von uns eingestellten Cache-Header. Die ``cache_status``-Option aktiviert außerdem den Standard-Header ``Cache-Status``, der angibt, wie ein Cache den Request behandelt hat; Reverse-Proxies und CDNs verwenden denselben Header.
 
 Überprüfe es auf der Homepage:
 
@@ -94,9 +94,9 @@ Der Symfony HTTP-Reverse-Proxy (über die ``HttpCache``-Klasse) ist nicht nur ei
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-Für den allerersten Request teilt Dir der Cache-Server mit, dass es sich um einen ``miss`` handelt und dass er ``store`` ausführte, um die Response zu cachen. Überprüfe den ``cache-control``-Header, um die konfigurierte Cache Strategie zu sehen.
+Für den allerersten Request teilt Dir der Cache-Server mit, dass der Request wegen eines Cache-``miss`` an die Anwendung weitergeleitet und die Response gespeichert (``stored``) wurde; der Debug-Header ``x-symfony-cache`` sagt dasselbe aus. Überprüfe den ``cache-control``-Header, um die konfigurierte Cache Strategie zu sehen.
 
-Für nachfolgende Requests ist die Response im Cache (``age`` wurde ebenfalls aktualisiert):
+Für nachfolgende Requests kommt die Response aus dem Cache: Es ist ein ``hit``, der noch 3457 Sekunden lang frisch ist (``age`` wurde ebenfalls aktualisiert):
 
 .. code-block:: text
     :class: ignore

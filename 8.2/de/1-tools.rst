@@ -59,8 +59,8 @@ PHP
 
 Wir werden Docker für Services verwenden, aber ich möchte PHP aus Performance-, Stabilitäts- und Komplexitätsgründen auf meinem lokalen Computer installiert haben. Nenn' mich altmodisch, wenn Du willst, aber die Kombination aus lokalem PHP und Docker Services ist die perfekte Kombination für mich.
 
-Verwende PHP 8.5 und überprüfe, ob die folgenden PHP-Erweiterungen installiert
-sind, oder installiere sie jetzt: ``intl``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``,
+Verwende PHP 8.6 und überprüfe, ob die folgenden PHP-Erweiterungen installiert
+sind, oder installiere sie jetzt: ``intl``, ``mbstring``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``,
 ``openssl``, ``sodium`` und ``iconv``. Installiere optional auch ``redis``,
 ``curl`` und ``zip``.
 
