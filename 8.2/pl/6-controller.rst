@@ -37,7 +37,7 @@ Wybieranie formatu konfiguracji
 
 Przed stworzeniem pierwszego kontrolera w projekcie, musimy wybrać format konfiguracyjny, który chcemy wykorzystać. Symfony obsługuje YAML, XML, PHP i atrybuty PHP od razu po instalacji.
 
-Do *konfiguracji pakietów* najlepszym wyborem jest *YAML*. Pliki konfiguracyjne znajdują się w katalogu ``config/``. Często, gdy instalujesz nowy pakiet, przepis pakietu (ang. recipe) podczas procesu instalacyjnego doda w tym katalogu nowy plik kończący się rozszerzeniem ``.yaml``.
+Do *konfiguracji pakietów* najlepszym wyborem jest *YAML*. Pliki konfiguracyjne znajdują się w katalogu ``config/``. Często, gdy instalujesz nowy pakiet, przepis pakietu (ang. recipe) podczas procesu instalacyjnego doda w tym katalogu nowy plik kończący się rozszerzeniem ``.yaml``. Każdy plik konfiguruje jeden pakiet pod kluczem głównym nazwanym tak jak on: ``config/packages/mailer.yaml`` zaczyna się od ``mailer:``, ``config/packages/messenger.yaml`` od ``messenger:``, a klucz ``framework:`` zawiera wyłącznie ustawienia samego frameworka, takie jak sesje czy pamięć podręczna HTTP.
 
 W przypadku *konfiguracji kodu PHP* *atrybuty* są lepszym wyborem, ponieważ są definiowane w ramach kodu. Pozwól, że wyjaśnię to na przykładzie. Kiedy przychodzi żądanie, konfiguracja musi powiedzieć Symfony, że ścieżka żądania powinna być obsługiwana przez określony kontroler (klasa PHP). W przypadku korzystania z formatów konfiguracyjnych YAML, XML lub PHP, potrzebne są dwa pliki (plik konfiguracyjny i plik kontrolera PHP). W przypadku korzystania z atrybutów konfiguracja odbywa się bezpośrednio w klasie kontrolera.
 
