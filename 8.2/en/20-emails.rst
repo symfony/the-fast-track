@@ -88,11 +88,11 @@ To send an email, we need a sender (the ``From``/``Sender`` header). Instead of 
     --- i/config/packages/mailer.yaml
     +++ w/config/packages/mailer.yaml
     @@ -1,3 +1,5 @@
-     framework:
-         mailer:
-             dsn: '%env(MAILER_DSN)%'
-    +        envelope:
-    +            sender: "%admin_email%"
+     # yaml-language-server: $schema=../schema.json
+     mailer:
+         dsn: '%env(MAILER_DSN)%'
+    +    envelope:
+    +        sender: "%admin_email%"
 
 Extending the Notification Email Template
 -----------------------------------------
@@ -171,11 +171,12 @@ Then tell the router to use it as the default URI when generating URLs outside o
 
     --- i/config/packages/routing.yaml
     +++ w/config/packages/routing.yaml
-    @@ -3,3 +3,3 @@ framework:
-             # Configure how to generate URLs in non-HTTP contexts, such as CLI commands.
-             # See https://symfony.com/doc/current/routing.html#generating-urls-in-commands
-    -        default_uri: '%env(DEFAULT_URI)%'
-    +        default_uri: '%env(default:default_base_url:SYMFONY_DEFAULT_ROUTE_URL)%'
+    @@ -2,4 +2,4 @@
+     router:
+         # Configure how to generate URLs in non-HTTP contexts, such as CLI commands.
+         # See https://symfony.com/doc/current/routing.html#generating-urls-in-commands
+    -    default_uri: '%env(DEFAULT_URI)%'
+    +    default_uri: '%env(default:default_base_url:SYMFONY_DEFAULT_ROUTE_URL)%'
 
 The ``SYMFONY_DEFAULT_ROUTE_URL`` environment variable is automatically set locally when using the ``symfony`` CLI and determined based on the configuration on Upsun.
 

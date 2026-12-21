@@ -175,12 +175,12 @@ The ``getAdminRecipients()`` method returns the admin recipients as configured i
 
     --- i/config/packages/notifier.yaml
     +++ w/config/packages/notifier.yaml
-    @@ -9,4 +9,4 @@ framework:
-                 medium: ['email']
-                 low: ['email']
-             admin_recipients:
-    -            - { email: admin@example.com }
-    +            - { email: "%env(string:default:default_admin_email:ADMIN_EMAIL)%" }
+    @@ -9,4 +9,4 @@ notifier:
+             medium: ['email']
+             low: ['email']
+         admin_recipients:
+    -        - { email: admin@example.com }
+    +        - { email: "%env(string:default:default_admin_email:ADMIN_EMAIL)%" }
 
 Now, create the ``CommentReviewNotification`` class:
 
@@ -225,10 +225,9 @@ Instead, the channel is configured in ``config/packages/notifier.yaml`` dependin
     :caption: config/packages/notifier.yaml
     :class: ignore
 
-    framework:
     notifier:
         channel_policy:
-            # use chat/slack, chat/telegram, sms/twilio or sms/nexmo
+            # use chat/slack, chat/telegram, sms/twilio or sms/vonage
             urgent: ['email']
             high: ['email']
             medium: ['email']
