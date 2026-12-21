@@ -319,7 +319,7 @@ Update the controller to use the new system:
 
     --- i/src/Controller/ConferenceController.php
     +++ w/src/Controller/ConferenceController.php
-    @@ -5,22 +5,24 @@ namespace App\Controller;
+    @@ -5,9 +5,9 @@ namespace App\Controller;
      use App\Entity\Comment;
      use App\Entity\Conference;
      use App\Form\CommentType;
@@ -330,14 +330,15 @@ Update the controller to use the new system:
      use Doctrine\ORM\EntityManagerInterface;
      use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
      use Symfony\Component\DependencyInjection\Attribute\Autowire;
-     use Symfony\Component\HttpFoundation\Request;
+    @@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\Request;
      use Symfony\Component\HttpFoundation\Response;
      use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
      use Symfony\Component\HttpKernel\Attribute\RateLimit;
     +use Symfony\Component\Messenger\MessageBusInterface;
+     use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
      use Symfony\Component\Routing\Attribute\Route;
 
-     final class ConferenceController extends AbstractController
+    @@ -23,6 +24,7 @@ final class ConferenceController extends AbstractController
      {
          public function __construct(
              private EntityManagerInterface $entityManager,
@@ -345,16 +346,15 @@ Update the controller to use the new system:
          ) {
          }
 
-    @@ -35,8 +37,7 @@ final class ConferenceController extends AbstractController
+    @@ -40,7 +42,6 @@ final class ConferenceController extends AbstractController
              Request $request,
              Conference $conference,
              CommentRepository $commentRepository,
     -        SpamChecker $spamChecker,
              #[Autowire('%photo_dir%')] string $photoDir,
              #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
-         ): Response {
-             $comment = new Comment();
-    @@ -50,6 +51,7 @@ final class ConferenceController extends AbstractController
+             ?RateLimitExceededException $rateLimitExceeded = null,
+    @@ -59,6 +60,7 @@ final class ConferenceController extends AbstractController
                  }
 
                  $this->entityManager->persist($comment);
@@ -362,7 +362,7 @@ Update the controller to use the new system:
 
                  $context = [
                      'user_ip' => $request->getClientIp(),
-    @@ -57,11 +59,7 @@ final class ConferenceController extends AbstractController
+    @@ -66,11 +68,7 @@ final class ConferenceController extends AbstractController
                      'referrer' => $request->headers->get('referer'),
                      'permalink' => $request->getUri(),
                  ];

@@ -28,25 +28,24 @@ As a first step, let's notify the users that comments are moderated directly in 
 
     --- i/src/Controller/ConferenceController.php
     +++ w/src/Controller/ConferenceController.php
-    @@ -16,6 +16,8 @@ use Symfony\Component\HttpFoundation\Response;
+    @@ -18,6 +18,8 @@ use Symfony\Component\HttpKernel\Attribute\Cache;
      use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
      use Symfony\Component\HttpKernel\Attribute\RateLimit;
      use Symfony\Component\Messenger\MessageBusInterface;
     +use Symfony\Component\Notifier\Notification\Notification;
     +use Symfony\Component\Notifier\NotifierInterface;
+     use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
      use Symfony\Component\Routing\Attribute\Route;
 
-     final class ConferenceController extends AbstractController
-    @@ -45,7 +47,8 @@ final class ConferenceController extends AbstractController
+    @@ -53,6 +55,7 @@ final class ConferenceController extends AbstractController
              Request $request,
              Conference $conference,
              CommentRepository $commentRepository,
     +        NotifierInterface $notifier,
              #[Autowire('%photo_dir%')] string $photoDir,
              #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
-         ): Response {
-             $comment = new Comment();
-    @@ -69,8 +72,14 @@ final class ConferenceController extends AbstractController
+             ?RateLimitExceededException $rateLimitExceeded = null,
+    @@ -81,9 +84,15 @@ final class ConferenceController extends AbstractController
                  ];
                  $this->bus->dispatch(new CommentMessage($comment->getId(), $context));
 
@@ -60,6 +59,8 @@ As a first step, let's notify the users that comments are moderated directly in 
     +        }
     +
              $paginator = $commentRepository->getCommentPaginator($conference, $offset);
+
+             return $this->render('conference/show.html.twig', [
 
 The notifier *sends* a *notification* to *recipients* via a *channel*.
 
