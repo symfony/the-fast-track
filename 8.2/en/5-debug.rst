@@ -32,6 +32,8 @@ Whenever there is an issue with your code, you will see an exception page like t
     :align: center
     :figclass: with-browser
 
+The page focuses on your own code: the stack trace hides the frames of the third-party packages until you ask for them. And when you need help, the "Copy as text" button copies the error, its stack trace, and the logs, ready to be pasted in a bug report or in a conversation with an AI assistant.
+
 Take some time to explore the information inside the Symfony profiler by clicking around.
 
 .. index::
