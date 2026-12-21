@@ -224,6 +224,24 @@ On Upsun, the worker only consumes the ``async`` transport. Make it consume the 
 
 That's all it takes: no crontab, no extra process; the schedule lives in the PHP code, next to the task it triggers, and it is deployed and versioned like the rest of the application.
 
+But what happens when the worker is not running at 11.50 pm? Upsun restarts it every hour (``--time-limit=3600``), and a deployment stops it for a little while. The Scheduler recipe took care of it in ``config/packages/scheduler.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/scheduler.yaml
+    :class: ignore
+
+    scheduler:
+        # send the scheduled messages to the Messenger transports routed for their class
+        use_messenger_routing: true
+
+        schedules:
+            default:
+                # run the tasks missed while no worker was running, once
+                stateful: true
+                process_only_last_missed_run: true
+
+The default schedule is *stateful*: it remembers when its tasks last ran, so a new worker runs the cleanup it missed as soon as it starts, and only once even if it missed several nights.
+
 What about System Crons?
 ------------------------
 
