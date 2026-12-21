@@ -319,9 +319,9 @@ Create a ``getCommentPaginator()`` method in the Comment Repository that returns
     +        return new Paginator($query);
     +    }
     +
-         //    /**
-         //     * @return Comment[] Returns an array of Comment objects
-         //     */
+     //    /**
+     //     * @return Comment[] Returns an array of Comment objects
+     //     */
 
 We have set the maximum number of comments per page to 2 to ease testing.
 
