@@ -49,7 +49,7 @@ Let's write a first test for when the model cannot be reached:
      use PHPUnit\Framework\TestCase;
     +use Symfony\AI\Agent\Agent;
     +use Symfony\AI\Platform\Exception\RuntimeException;
-    +use Symfony\AI\Platform\Test\InMemoryPlatform;
+    +use Symfony\AI\Platform\Test\MockPlatformFactory;
 
      class SpamCheckerTest extends TestCase
      {
@@ -62,14 +62,14 @@ Let's write a first test for when the model cannot be reached:
     +        $comment->setEmail('fabien@example.com');
     +        $comment->setText('Such a nice conference!');
     +
-    +        $platform = new InMemoryPlatform(fn () => throw new RuntimeException('The model is down.'));
+    +        $platform = MockPlatformFactory::createPlatform(fn () => throw new RuntimeException('The model is down.'));
     +        $checker = new SpamChecker(new Agent($platform, 'gpt-5-mini'));
     +
     +        $this->assertSame(1, $checker->getSpamScore($comment, []));
          }
      }
 
-The ``InMemoryPlatform`` class implements the platform interface without calling any external API. Given a callable, it can simulate any behavior, including failures. We wrap it in a real ``Agent`` so that the ``SpamChecker`` logic is tested for real.
+The ``MockPlatformFactory`` class creates a platform that never calls any external API: it returns the given answer or, given a callable, can simulate any behavior, including failures. We wrap it in a real ``Agent`` so that the ``SpamChecker`` logic is tested for real.
 
 When the model is down, comments must reach a human moderator: the expected score is ``1``.
 
@@ -112,7 +112,7 @@ Let's add tests for the happy path:
     +        $comment->setEmail('fabien@example.com');
     +        $comment->setText('Such a nice conference!');
     +
-    +        $platform = new InMemoryPlatform($answer);
+    +        $platform = MockPlatformFactory::createPlatform($answer);
     +        $checker = new SpamChecker(new Agent($platform, 'gpt-5-mini'));
     +
     +        $this->assertSame($expectedScore, $checker->getSpamScore($comment, []));
