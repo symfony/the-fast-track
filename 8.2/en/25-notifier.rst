@@ -124,7 +124,7 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -4,16 +4,16 @@ namespace App\MessageHandler;
+    @@ -4,16 +4,17 @@ namespace App\MessageHandler;
 
      use App\ImageOptimizer;
      use App\Message\CommentMessage;
@@ -139,21 +139,23 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
     -use Symfony\Component\Mailer\MailerInterface;
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
      use Symfony\Component\Messenger\MessageBusInterface;
+    +use Symfony\Component\Notifier\AdminRecipientsProviderInterface;
     +use Symfony\Component\Notifier\NotifierInterface;
 
      #[AsMessageHandler]
      class CommentMessageHandler
-    @@ -24,8 +24,7 @@ class CommentMessageHandler
+    @@ -24,8 +25,8 @@ class CommentMessageHandler
              private CommentRepository $commentRepository,
              private MessageBusInterface $bus,
              private CommentWorkflow $commentWorkflow,
     -        private MailerInterface $mailer,
     -        #[Autowire('%admin_email%')] private string $adminEmail,
     +        private NotifierInterface $notifier,
+    +        private AdminRecipientsProviderInterface $adminRecipients,
              private ImageOptimizer $imageOptimizer,
              #[Autowire('%photo_dir%')] private string $photoDir,
              private ?LoggerInterface $logger = null,
-    @@ -50,13 +49,7 @@ class CommentMessageHandler
+    @@ -50,13 +50,7 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
              } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
@@ -164,12 +166,12 @@ Instead of sending an email via ``MailerInterface`` to notify the admin that a c
     -                ->to($this->adminEmail)
     -                ->context(['comment' => $comment])
     -            );
-    +            $this->notifier->send(new CommentReviewNotification($comment), ...$this->notifier->getAdminRecipients());
+    +            $this->notifier->send(new CommentReviewNotification($comment), ...$this->adminRecipients->getAdminRecipients());
              } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-The ``getAdminRecipients()`` method returns the admin recipients as configured in the notifier configuration; update it now to add your own email address:
+The ``AdminRecipientsProviderInterface`` service returns the admin recipients as configured in the notifier configuration; update it now to add your own email address:
 
 .. code-block:: diff
     :caption: patch_file
@@ -412,13 +414,13 @@ It is now a matter of tracking changes backward. First, update the message handl
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -49,7 +49,8 @@ class CommentMessageHandler
+    @@ -51,7 +51,8 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
              } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
-    -            $this->notifier->send(new CommentReviewNotification($comment), ...$this->notifier->getAdminRecipients());
+    -            $this->notifier->send(new CommentReviewNotification($comment), ...$this->adminRecipients->getAdminRecipients());
     +            $notification = new CommentReviewNotification($comment, $message->getReviewUrl());
-    +            $this->notifier->send($notification, ...$this->notifier->getAdminRecipients());
+    +            $this->notifier->send($notification, ...$this->adminRecipients->getAdminRecipients());
              } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::OPTIMIZE)) {
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
