@@ -636,7 +636,7 @@ To get logs for a worker, use:
 .. code-block:: terminal
     :class: ignore
 
-    $ symfony cloud:log --worker=messages all
+    $ symfony cloud:log --worker=messenger all
 
 .. sidebar:: Going Further
 
