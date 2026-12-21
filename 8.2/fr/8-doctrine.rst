@@ -463,7 +463,7 @@ Voyons ce que Doctrine génère :
 
     $ symfony console make:migration
 
-Notez le nom du fichier généré (un nom qui ressemble à ``migrations/Version20191019083640.php``) :
+Notez le nom du fichier généré (un nom qui ressemble à ``src/Migrations/Version20191019083640.php``) :
 
 .. code-block:: php
     :caption: src/Migrations/Version20191019083640.php
