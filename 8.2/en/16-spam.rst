@@ -35,27 +35,41 @@ Instead of calling the model's HTTP API ourselves, we will use the Symfony AI Bu
 
     Symfony AI is a young set of components and still experimental: its APIs may evolve faster than the rest of Symfony.
 
-The OpenAI bridge recipe has already configured the platform for us; it references an ``OPENAI_API_KEY`` environment variable (and added an empty default for it in ``.env``):
+The bundle recipe created ``config/packages/ai.yaml``, and the OpenAI bridge recipe has already configured the platform in it; it references an ``OPENAI_API_KEY`` environment variable (and added an empty default for it in ``.env``):
 
 .. code-block:: yaml
-    :caption: config/packages/ai_open_ai_platform.yaml
+    :caption: config/packages/ai.yaml
     :class: ignore
 
     ai:
+        # see https://symfony.com/doc/current/ai/components/platform.html
         platform:
             openai:
                 api_key: '%env(OPENAI_API_KEY)%'
 
+        # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+        agent:
+
+        # see https://symfony.com/doc/current/ai/components/store.html
+        store:
+
 Configure a default *agent* on top of it:
 
-.. code-block:: yaml
-    :caption: config/packages/ai.yaml
+.. code-block:: diff
+    :caption: patch_file
 
-    ai:
-        agent:
-            default:
-                platform: 'ai.platform.openai'
-                model: 'gpt-5-mini'
+    --- i/config/packages/ai.yaml
+    +++ w/config/packages/ai.yaml
+    @@ -6,6 +6,9 @@ ai:
+
+         # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+         agent:
+    +        default:
+    +            platform: 'ai.platform.openai'
+    +            model: 'gpt-5-mini'
+
+         # see https://symfony.com/doc/current/ai/components/store.html
+         store:
 
 Using Environment Variables
 ---------------------------
