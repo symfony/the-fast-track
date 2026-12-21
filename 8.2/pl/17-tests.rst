@@ -69,7 +69,7 @@ Napiszmy nasz pierwszy test dla przypadku, gdy model jest nieosiągalny:
          }
      }
 
-Klasa ``InMemoryPlatform`` implementuje interfejs platformy bez wywoływania żadnego zewnętrznego API. Na podstawie obiektu wywoływalnego (ang. callable) może symulować dowolne zachowanie, w tym błędy. Opakowujemy ją w prawdziwego ``Agent``, aby logika ``SpamChecker`` była testowana naprawdę.
+Klasa ``MockPlatformFactory`` tworzy platformę, która nigdy nie wywołuje żadnego zewnętrznego API: zwraca podaną odpowiedź lub, na podstawie obiektu wywoływalnego (ang. callable), może symulować dowolne zachowanie, w tym błędy. Opakowujemy ją w prawdziwego ``Agent``, aby logika ``SpamChecker`` była testowana naprawdę.
 
 Gdy model jest niedostępny, komentarze muszą trafić do moderatora-człowieka: oczekiwany wynik to ``1``.
 
