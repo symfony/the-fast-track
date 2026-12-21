@@ -46,7 +46,7 @@ Ajoutons un nouvel état ``ready`` et une transition ``optimize`` :
 .. index::
     single: Command;workflow:dump
 
-Générez une représentation visuelle de la nouvelle configuration du workflow pour valider qu'elle décrit ce que nous voulons :
+Générez une représentation visuelle de la nouvelle définition du workflow pour valider qu'elle décrit ce que nous voulons :
 
 .. code-block:: terminal
     :class: ignore
