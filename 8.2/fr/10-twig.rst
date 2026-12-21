@@ -70,7 +70,7 @@ Le template *étend* (ou *extends*) ``base.html.twig`` et redéfinit les blocs `
 
 La notation ``{% %}`` dans un template indique des *actions* et des éléments de *structure*.
 
-La notation ``{{ }}`` est utilisée pour *afficher* quelque chose. ``{{ conference }}`` affiche la représentation de la conférence (le résultat de l'appel à la méthode``__toString`` de l'objet ``Conference``).
+La notation ``{{ }}`` est utilisée pour *afficher* quelque chose. ``{{ conference }}`` affiche la représentation de la conférence (le résultat de l'appel à la méthode ``__toString`` de l'objet ``Conference``).
 
 Utiliser Twig dans un contrôleur
 ---------------------------------

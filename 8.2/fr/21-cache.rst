@@ -268,7 +268,7 @@ Comme le reverse proxy de Symfony supporte les ESIs, vérifions ses logs (suppri
     x-symfony-cache: GET /: miss, store; GET /conference_header: miss
     content-length: 50978
 
-Rafraîchissez quelques fois : la réponse à la route``/`` est mise en cache et celle à ``/conference_header`` ne l'est pas. Nous avons réalisé quelque chose de génial : toute la page est dans le cache mais elle conserve toujours une partie dynamique.
+Rafraîchissez quelques fois : la réponse à la route ``/`` est mise en cache et celle à ``/conference_header`` ne l'est pas. Nous avons réalisé quelque chose de génial : toute la page est dans le cache mais elle conserve toujours une partie dynamique.
 
 Mais ce n'est pas ce que nous voulons. Mettez l'en-tête de la page en cache pendant une heure, indépendamment de tout le reste :
 

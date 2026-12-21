@@ -401,7 +401,7 @@ La configuration indique au bus d'envoyer les instances de ``App\Message\Comment
 
 .. tip::
 
-    En coulisses, Symfony utilise le système pub/sub intégré, performant, dimensionnable (``LISTEN``/``NOTIFY``). Vous pouvez aussi lire le chapitre sur RabbitMQ si vous voulez l'utiliser à la place de PostgreSQL comme gestionnaire de messages.
+    En coulisses, Symfony utilise le système pub/sub intégré, performant, dimensionnable et transactionnel (``LISTEN``/``NOTIFY``). Vous pouvez aussi lire le chapitre sur RabbitMQ si vous voulez l'utiliser à la place de PostgreSQL comme gestionnaire de messages.
 
 .. index::
     single: Test;Messenger
