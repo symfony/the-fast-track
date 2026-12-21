@@ -69,7 +69,7 @@ Escribamos una primera prueba para cuando no se puede contactar con el modelo:
          }
      }
 
-La clase ``InMemoryPlatform`` implementa la interfaz de la plataforma sin llamar a ninguna API externa. Dado un *callable*, puede simular cualquier comportamiento, incluyendo los fallos. La envolvemos en un ``Agent`` real para que la lógica del ``SpamChecker`` se pruebe de verdad.
+La clase ``MockPlatformFactory`` crea una plataforma que nunca llama a ninguna API externa: devuelve la respuesta indicada o, dado un *callable*, puede simular cualquier comportamiento, incluyendo los fallos. La envolvemos en un ``Agent`` real para que la lógica del ``SpamChecker`` se pruebe de verdad.
 
 Cuando el modelo no está disponible, los comentarios deben llegar a un moderador humano: la puntuación esperada es ``1``.
 
