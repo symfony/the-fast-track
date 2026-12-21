@@ -46,11 +46,11 @@ As you might have guessed, we also need to add RabbitMQ to the Docker Compose st
     --- i/compose.yaml
     +++ w/compose.yaml
     @@ -18,6 +18,10 @@ services:
-         image: redis:8.0-alpine
+         image: redis:8.8-alpine
          ports: [6379]
 
     +  rabbitmq:
-    +    image: rabbitmq:4.2-management
+    +    image: rabbitmq:4.4-management
     +    ports: [5672, 15672]
     +
      volumes:
@@ -115,10 +115,10 @@ Adding RabbitMQ to the production servers can be done by adding it to the list o
     +++ w/.upsun/config.yaml
     @@ -25,4 +25,8 @@ services:
              rediscache:
-                 type: redis:8.0
+                 type: redis:8.8
 
     +    queue:
-    +        type: rabbitmq:4.2
+    +        type: rabbitmq:4.4
     +        size: S
     +
      applications:

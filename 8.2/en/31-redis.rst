@@ -43,7 +43,7 @@ Here is how you can add Redis to your project in one patch:
                  type: network-storage:2.0
 
     +    rediscache:
-    +        type: redis:8.0
+    +        type: redis:8.8
     +
      applications:
     --- i/compose.yaml
@@ -53,7 +53,7 @@ Here is how you can add Redis to your project in one patch:
      ###< doctrine/doctrine-bundle ###
 
     +  redis:
-    +    image: redis:8.0-alpine
+    +    image: redis:8.8-alpine
     +    ports: [6379]
     +
      volumes:
