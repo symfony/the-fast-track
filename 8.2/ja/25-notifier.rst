@@ -171,7 +171,7 @@ Symfony Notifier コンポーネントは、通知に関する戦略をたくさ
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-``getAdminRecipients()`` メソッドは、通知(notifier)設定にある管理者の受信者設定を返します;自分のメールアドレスを追加して更新しましょう:
+``AdminRecipientsProviderInterface`` サービスは、通知(notifier)設定にある管理者の受信者設定を返します;自分のメールアドレスを追加して更新しましょう:
 
 .. code-block:: diff
     :caption: patch_file
