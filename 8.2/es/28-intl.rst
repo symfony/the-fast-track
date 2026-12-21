@@ -268,15 +268,7 @@ Traducir cada texto en un sitio web grande puede ser tedioso, pero, afortunadame
                              </div>
                          </div>
 
-El filtro ``trans`` de Twig busca una traducción del texto dado en la localización actual. Si no la encuentra, vuelve a la *localización predeterminada* tal y como se ha configurado en ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+El filtro ``trans`` de Twig busca una traducción del texto dado en la localización actual. Si no la encuentra, vuelve a la *localización predeterminada*, ``en`` a menos que cambies el ajuste ``default_locale`` de la configuración de ``framework``.
 
 Fíjate en que la "pestaña" de traducción de la barra de herramientas de depuración web se ha vuelto roja:
 
@@ -297,7 +289,15 @@ Haz clic en la "pestaña" para ver una lista de todos los mensajes para los que 
 Proporcionando traducciones
 ---------------------------
 
-Como habrás visto en ``config/packages/translation.yaml``, las traducciones se almacenan en el directorio raíz ``translations/``, que se ha creado automáticamente para nosotros.
+Las traducciones se almacenan en el directorio raíz ``translations/``, que se ha creado automáticamente para nosotros, tal y como se ha configurado en ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 En lugar de crear los archivos de traducción a mano, utiliza el comando ``translation:extract``:
 
