@@ -268,15 +268,7 @@ Het vertalen van elke zin op een grote website is een hele klus, maar gelukkig h
                              </div>
                          </div>
 
-De ``trans`` Twig-filter zoekt een vertaling van de gegeven invoer naar de huidige locale. Indien niet gevonden, valt het terug naar de *standaard locale* zoals geconfigureerd in ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+De ``trans`` Twig-filter zoekt een vertaling van de gegeven invoer naar de huidige locale. Indien niet gevonden, valt het terug naar de *standaard locale*, ``en`` tenzij je de ``default_locale``-instelling van de ``framework``-configuratie wijzigt.
 
 Merk op dat het vertaling "tabblad" van de web debug toolbar rood is geworden:
 
@@ -297,7 +289,15 @@ Klik op de "tab" om alle berichten te tonen waarvoor Symfony geen vertaling heef
 Vertalingen ondersteunen
 ------------------------
 
-Zoals je misschien al gezien hebt in ``config/packages/translation.yaml``, worden vertalingen opgeslagen in een ``translations/`` hoofdmap, die automatisch voor ons is aangemaakt.
+Vertalingen worden opgeslagen in een ``translations/`` hoofdmap, die automatisch voor ons is aangemaakt, zoals geconfigureerd in ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 In plaats van de vertaalbestanden met de hand aan te maken, gebruik je het ``translation:extract`` commando:
 
