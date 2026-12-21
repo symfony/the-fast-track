@@ -64,7 +64,7 @@ Symfony とSymfonyコミュニティに関連したプロジェクトが良い�
 
 このリポジトリは、この書籍のコードがすべて含まれています。
 
-ここでは ``git clone`` ではなく ``symfony new`` コマンドを使用します。このコマンドは、(GitHub の ``the-fast-track`` オーガニゼーション配下の ``https://github.com/the-fast-track/book-8.1-1`` )リポジトリからクローンするだけでなく、Webサーバやコンテナを立ち上げたり、データベースのマイグレーション、フィクスチャのロードもしてくれます。このコマンドを実行すればWebサイトは立ち上がり、使用可能な状態になっているはずです。
+ここでは ``git clone`` ではなく ``symfony new`` コマンドを使用します。このコマンドは、(GitHub の ``the-fast-track`` オーガニゼーション配下の ``https://github.com/the-fast-track/book-8.2-1`` )リポジトリからクローンするだけでなく、Webサーバやコンテナを立ち上げたり、データベースのマイグレーション、フィクスチャのロードもしてくれます。このコマンドを実行すればWebサイトは立ち上がり、使用可能な状態になっているはずです。
 
 コードは、書籍で使用したコードとの同期を保証します。（上記に上げたリポジトリのURLを使用します）。リポジトリ内のソースコードと書籍のソースコードを手動で同期することはほぼ無理だというのは自分でも感じています。特に私がかつて執筆した書籍のようなWebサイトの開発方法に関するものなんて特にそうです。各章はその前の章に依存していますし、次に続く章に渡って変更が必要になるかもしれませんから。
 
@@ -123,4 +123,4 @@ GitHub で直接 diff やタグやディレクトリのコミットなどを見�
 
 .. _`PHPLOC`: https://github.com/sebastianbergmann/phploc
 .. _`guestbook`: https://en.wikipedia.org/wiki/Guestbook
-.. _`guestbook repository`: https://github.com/the-fast-track/book-8.1-1
+.. _`guestbook repository`: https://github.com/the-fast-track/book-8.2-1
