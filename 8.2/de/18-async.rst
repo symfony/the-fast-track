@@ -401,7 +401,7 @@ Die Konfiguration weist den Bus an, Instanzen von ``App\Message\CommentMessage``
 
 .. tip::
 
-    Hinter den Kulissen nutzt Symfony das in PostgreSQL integrierte, performante, skalierbare und transaktionale pub/sub system (``LISTEN``/``NOTIFY``). Du kannst auch das RabbitMQ-Kapitel lesen, wenn Du das lieber als Message-Händler benutzt als PostgreSQL.
+    Hinter den Kulissen nutzt Symfony das in PostgreSQL integrierte, performante, skalierbare und transaktionale pub/sub system (``LISTEN``/``NOTIFY``). Du kannst auch das RabbitMQ-Kapitel lesen, wenn Du das lieber als Message-Broker benutzt als PostgreSQL.
 
 .. index::
     single: Test;Messenger
@@ -603,7 +603,7 @@ Wenn beim Verarbeiten einer Message ein Problem auftritt, wird der Consumer es d
     $ symfony console messenger:failed:retry
 
 Worker bei Upsun ausführen
----------------------------------
+--------------------------
 
 .. index::
     single: Upsun;Workers
@@ -622,7 +622,7 @@ Um Messages von PostgreSQL zu bearbeiten, müssen wir den ``messenger:consume``-
                 # Consume "async" messages (as configured in the routing section of config/packages/messenger.yaml)
                 start: symfony console --time-limit=3600 --memory-limit=64M messenger:consume async
 
-Wie Symfony CLI verwaltet Upsun Neustarts und Logs.
+Wie die Symfony CLI verwaltet auch Upsun Neustarts und Logs.
 
 .. tip::
 
