@@ -463,7 +463,7 @@ Doctrine の生成物を見てみましょう:
 
     $ symfony console make:migration
 
-生成されたファイル名が出力されます(``migrations/Version20191019083640.php`` のような名前のファイル):
+生成されたファイル名が出力されます(``src/Migrations/Version20191019083640.php`` のような名前のファイル):
 
 .. code-block:: php
     :caption: src/Migrations/Version20191019083640.php
