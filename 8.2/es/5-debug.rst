@@ -32,6 +32,8 @@ Siempre que haya un problema con tu código, verás una página de excepción co
     :align: center
     :figclass: with-browser
 
+La página se centra en tu propio código: la traza de la pila oculta las llamadas de los paquetes de terceros hasta que las pidas. Y cuando necesites ayuda, el botón "Copy as text" copia el error, su traza de la pila y los registros del *log*, listos para pegarlos en un informe de error o en una conversación con un asistente de IA.
+
 Tómate tu tiempo para investigar la información que te ofrece Symfony Profiler haciendo clic sobre los distintos elementos.
 
 .. index::
@@ -125,6 +127,18 @@ En el entorno de desarrollo, cuando se lanza una excepción, Symfony muestra una
     +xdebug.file_link_format=vscode://file/%f:%l
 
 Los archivos vinculados no se limitan a las excepciones. Por ejemplo, el controlador en la barra de herramientas de depuración web permite hacer clic después de configurar el IDE.
+
+Tu IDE también puede ayudarte con los archivos de configuración. Cada archivo de ``config/packages/`` empieza con un comentario que apunta a ``config/schema.json``, un esquema JSON que Symfony genera a partir de todos los paquetes instalados:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+Con la extensión YAML instalada, Visual Studio Code lee este esquema para autocompletar los nombres de las opciones, mostrar su documentación y señalar los valores no válidos.
 
 Depurando en entorno de producción
 -----------------------------------

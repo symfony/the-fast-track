@@ -37,7 +37,7 @@ Seleccionando un formato de configuración
 
 Antes de crear el primer controlador del proyecto, tenemos que decidir los formatos de configuración que queremos utilizar. Symfony soporta YAML, XML, PHP y atributos de PHP desde el primer momento.
 
-Para la *configuración relacionada con los paquetes*, *YAML* es la mejor opción. Este es el formato utilizado en el directorio ``config/``. A menudo, cuando instales un nuevo paquete, la receta de ese paquete agregará un nuevo archivo que termina en ``.yaml`` en ese directorio.
+Para la *configuración relacionada con los paquetes*, *YAML* es la mejor opción. Este es el formato utilizado en el directorio ``config/``. A menudo, cuando instales un nuevo paquete, la receta de ese paquete agregará un nuevo archivo que termina en ``.yaml`` en ese directorio. Cada archivo configura un paquete bajo una clave raíz con su nombre: ``config/packages/mailer.yaml`` empieza por ``mailer:``, ``config/packages/messenger.yaml`` por ``messenger:``, y la clave ``framework:`` solo contiene los ajustes del propio framework, como las sesiones o la caché HTTP.
 
 Para la *configuración relacionada con el código PHP*, los *atributos* son una mejor opción ya que se definen junto al código. Permíteme explicarlo con un ejemplo. Cuando llega una petición, alguna configuración necesita decirle a Symfony que la ruta de la petición debe ser gestionada por un controlador específico (una clase PHP). Cuando se utilizan formatos de configuración YAML, XML o PHP, hay dos archivos implicados (el archivo de configuración y el archivo PHP del controlador). Si se utilizan atributos, la configuración se realiza directamente en la clase de controlador.
 

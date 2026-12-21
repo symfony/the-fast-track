@@ -18,9 +18,9 @@ Crea algunos métodos útiles en el repositorio de comentarios para encontrar lo
 
     --- i/src/Repository/CommentRepository.php
     +++ w/src/Repository/CommentRepository.php
-    @@ -5,7 +5,9 @@ namespace App\Repository;
-     use App\Entity\Comment;
+    @@ -6,7 +6,9 @@ use App\Entity\Comment;
      use App\Entity\Conference;
+     use App\Enum\CommentState;
      use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
     +use Doctrine\Common\Collections\ArrayCollection;
      use Doctrine\Persistence\ManagerRegistry;
@@ -28,7 +28,7 @@ Crea algunos métodos útiles en el repositorio de comentarios para encontrar lo
      use Doctrine\ORM\Tools\Pagination\Paginator;
 
      /**
-    @@ -13,6 +15,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
+    @@ -14,6 +16,8 @@ use Doctrine\ORM\Tools\Pagination\Paginator;
       */
      class CommentRepository extends ServiceEntityRepository
      {
@@ -37,7 +37,7 @@ Crea algunos métodos útiles en el repositorio de comentarios para encontrar lo
          public const COMMENTS_PER_PAGE = 2;
 
          public function __construct(ManagerRegistry $registry)
-    @@ -20,6 +24,27 @@ class CommentRepository extends ServiceEntityRepository
+    @@ -21,6 +25,27 @@ class CommentRepository extends ServiceEntityRepository
              parent::__construct($registry, Comment::class);
          }
 
@@ -56,8 +56,8 @@ Crea algunos métodos útiles en el repositorio de comentarios para encontrar lo
     +        return $this->createQueryBuilder('c')
     +            ->andWhere('c.state = :state_rejected or c.state = :state_spam')
     +            ->andWhere('c.createdAt < :date')
-    +            ->setParameter('state_rejected', 'rejected')
-    +            ->setParameter('state_spam', 'spam')
+    +            ->setParameter('state_rejected', CommentState::Rejected)
+    +            ->setParameter('state_spam', CommentState::Spam)
     +            ->setParameter('date', new \DateTimeImmutable(-self::DAYS_BEFORE_REJECTED_REMOVAL.' days'))
     +        ;
     +    }
@@ -180,11 +180,27 @@ El atributo registra el comando en el *schedule* (planificación) predeterminado
 
     $ symfony console debug:scheduler
 
-Una planificación se expone como un transporte de Messenger normal que lleva su nombre; consúmelo como cualquier otro transporte:
+Una planificación se expone como un transporte de Messenger normal que lleva su nombre; consúmelo como cualquier otro transporte, desde el mismo *worker*:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/.symfony.local.yaml
+    +++ w/.symfony.local.yaml
+    @@ -8,5 +8,5 @@ http:
+     workers:
+         # Consume async messages, and restart the worker when the code changes
+         messenger_consume_async:
+    -        cmd: ['symfony', 'console', 'messenger:consume', 'async']
+    +        cmd: ['symfony', 'console', 'messenger:consume', 'async', 'scheduler_default']
+             watch: ['config', 'src', 'templates', 'vendor/composer/installed.json']
+
+Reinicia el servidor web para reiniciar el *worker*:
 
 .. code-block:: terminal
 
-    $ symfony run -d symfony console messenger:consume scheduler_default -vv
+    $ symfony server:stop
+    $ symfony server:start -d
 
 Desplegando la planificación
 ----------------------------
@@ -207,6 +223,24 @@ En Upsun, el *worker* solo consume el transporte ``async``. Haz que consuma tamb
     +                    start: symfony console --time-limit=3600 --memory-limit=64M messenger:consume async scheduler_default
 
 Eso es todo lo que hace falta: sin crontab, sin proceso adicional; la planificación vive en el código PHP, junto a la tarea que dispara, y se despliega y versiona como el resto de la aplicación.
+
+Pero, ¿qué ocurre si el *worker* no está en ejecución a las 11.50 pm? Upsun lo reinicia cada hora (``--time-limit=3600``), y un despliegue lo detiene durante un momento. La receta de Scheduler se ha ocupado de ello en ``config/packages/scheduler.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/scheduler.yaml
+    :class: ignore
+
+    scheduler:
+        # send the scheduled messages to the Messenger transports routed for their class
+        use_messenger_routing: true
+
+        schedules:
+            default:
+                # run the tasks missed while no worker was running, once
+                stateful: true
+                process_only_last_missed_run: true
+
+La planificación predeterminada tiene estado (*stateful*): recuerda cuándo se ejecutaron sus tareas por última vez, por lo que un nuevo *worker* ejecuta la limpieza que se perdió en cuanto arranca, y solo una vez aunque se haya perdido varias noches.
 
 ¿Y los crons del sistema?
 -------------------------

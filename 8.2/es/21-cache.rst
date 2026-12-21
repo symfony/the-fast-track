@@ -68,7 +68,7 @@ Para probar la estrategia de caché HTTP, habilita el proxy inverso HTTP de Symf
     +            enabled: true
     +            cache_status: 'Symfony'
 
-Además de ser un proxy inverso HTTP completo, el proxy inverso HTTP de Symfony (a través de la clase ``HttpCache``) añade información de depuración muy útil como cabeceras HTTP. Esto es de gran ayuda cuando se quieren validar las cabeceras de caché que hemos establecido.
+Además de ser un proxy inverso HTTP completo, el proxy inverso HTTP de Symfony (a través de la clase ``HttpCache``) añade información de depuración muy útil como cabeceras HTTP. Esto es de gran ayuda cuando se quieren validar las cabeceras de caché que hemos establecido. La opción ``cache_status`` también habilita la cabecera estándar ``Cache-Status``, que indica cómo ha tratado una caché la petición; los proxies inversos y las CDN usan la misma cabecera.
 
 Compruébalo en la página de inicio:
 
@@ -94,9 +94,9 @@ Compruébalo en la página de inicio:
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-Para la primera petición, el servidor de caché te dice que fue un ``miss`` (fallo) y que realizó un ``store`` (almacenamiento) para almacenar en caché la respuesta. Comprueba la cabecera ``cache-control`` para ver la estrategia de caché configurada.
+Para la primera petición, el servidor de caché te dice que la petición se reenvió a la aplicación debido a un ``miss`` (fallo) de caché y que la respuesta se almacenó (``stored``); la cabecera de depuración ``x-symfony-cache`` dice lo mismo. Comprueba la cabecera ``cache-control`` para ver la estrategia de caché configurada.
 
-Para las solicitudes posteriores, la respuesta se almacena en caché (también se ha actualizado ``age`` (edad)):
+Para las solicitudes posteriores, la respuesta viene de la caché: es un ``hit`` (acierto), todavía válida durante 3457 segundos (también se ha actualizado ``age`` (edad)):
 
 .. code-block:: text
     :class: ignore
@@ -268,7 +268,7 @@ Como el proxy inverso de Symfony soporta ESIs, vamos a comprobar sus registros (
     x-symfony-cache: GET /: miss, store; GET /conference_header: miss
     content-length: 50978
 
-Recarga la página un par de veces: la respuesta ``/`` se almacena en caché y la``/conference_header`` no. Hemos logrado algo maravilloso: tener toda la página en la caché pero con una parte dinámica.
+Recarga la página un par de veces: la respuesta ``/`` se almacena en caché y la ``/conference_header`` no. Hemos logrado algo maravilloso: tener toda la página en la caché pero con una parte dinámica.
 
 Sin embargo, esto no es lo que queremos. Vamos a incluir en la caché la página de cabecera durante una hora, independientemente de todo lo demás:
 

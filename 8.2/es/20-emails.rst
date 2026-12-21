@@ -79,7 +79,7 @@ En el manejador de mensajes, vamos a reemplazar la lógica de validación autom�
 
 El ``MailerInterface`` es el punto de entrada principal y permite enviar correos electrónicos con ``send()``.
 
-Para enviar un correo electrónico, necesitamos un remitente (el encabezado ``From``/``Sender``). En lugar de establecerlo explícitamente en la instancia del correo electrónico, defínelo globalmente:
+Para enviar un correo electrónico, necesitamos un remitente (el encabezado ``From``). En lugar de establecerlo explícitamente en cada correo electrónico, defínelo globalmente:
 
 .. code-block:: diff
     :caption: patch_file
