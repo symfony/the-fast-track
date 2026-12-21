@@ -42,8 +42,8 @@ In the message handler, let's replace the auto-validation logic:
 
     --- i/src/MessageHandler/CommentMessageHandler.php
     +++ w/src/MessageHandler/CommentMessageHandler.php
-    @@ -7,6 +7,9 @@ use App\Repository\CommentRepository;
-     use App\SpamChecker;
+    @@ -8,6 +8,9 @@ use App\SpamChecker;
+     use App\Workflow\CommentWorkflow;
      use Doctrine\ORM\EntityManagerInterface;
      use Psr\Log\LoggerInterface;
     +use Symfony\Bridge\Twig\Mime\NotificationEmail;
@@ -51,26 +51,25 @@ In the message handler, let's replace the auto-validation logic:
     +use Symfony\Component\Mailer\MailerInterface;
      use Symfony\Component\Messenger\Attribute\AsMessageHandler;
      use Symfony\Component\Messenger\MessageBusInterface;
-     use Symfony\Component\Workflow\WorkflowInterface;
+
     @@ -20,6 +23,8 @@ class CommentMessageHandler
              private CommentRepository $commentRepository,
              private MessageBusInterface $bus,
-             private WorkflowInterface $commentStateMachine,
+             private CommentWorkflow $commentWorkflow,
     +        private MailerInterface $mailer,
     +        #[Autowire('%admin_email%')] private string $adminEmail,
              private ?LoggerInterface $logger = null,
          ) {
          }
-    @@ -42,8 +47,13 @@ class CommentMessageHandler
+    @@ -42,8 +47,12 @@ class CommentMessageHandler
                  $this->entityManager->flush();
                  $this->bus->dispatch($message);
-             } elseif ($this->commentStateMachine->can($comment, 'publish') || $this->commentStateMachine->can($comment, 'publish_ham')) {
-    -            $this->commentStateMachine->apply($comment, $this->commentStateMachine->can($comment, 'publish') ? 'publish' : 'publish_ham');
+             } elseif ($this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) || $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+    -            $this->commentWorkflow->apply($comment, $this->commentWorkflow->can($comment, CommentWorkflow::PUBLISH) ? CommentWorkflow::PUBLISH : CommentWorkflow::PUBLISH_HAM);
     -            $this->entityManager->flush();
     +            $this->mailer->send((new NotificationEmail())
     +                ->subject('New comment posted')
     +                ->htmlTemplate('emails/comment_notification.html.twig')
-    +                ->from($this->adminEmail)
     +                ->to($this->adminEmail)
     +                ->context(['comment' => $comment])
     +            );
@@ -80,7 +79,7 @@ In the message handler, let's replace the auto-validation logic:
 
 The ``MailerInterface`` is the main entry point and allows to ``send()`` emails.
 
-To send an email, we need a sender (the ``From``/``Sender`` header). Instead of setting it explicitly on the Email instance, define it globally:
+To send an email, we need a sender (the ``From`` header). Instead of setting it explicitly on each email, define it globally:
 
 .. code-block:: diff
     :caption: patch_file
@@ -88,11 +87,11 @@ To send an email, we need a sender (the ``From``/``Sender`` header). Instead of 
     --- i/config/packages/mailer.yaml
     +++ w/config/packages/mailer.yaml
     @@ -1,3 +1,5 @@
-     framework:
-         mailer:
-             dsn: '%env(MAILER_DSN)%'
-    +        envelope:
-    +            sender: "%admin_email%"
+     # yaml-language-server: $schema=../schema.json
+     mailer:
+         dsn: '%env(MAILER_DSN)%'
+    +    headers:
+    +        From: "%admin_email%"
 
 Extending the Notification Email Template
 -----------------------------------------
@@ -112,7 +111,7 @@ The notification email template inherits from the default notification email tem
     {% block content %}
         Author: {{ comment.author }}<br />
         Email: {{ comment.email }}<br />
-        State: {{ comment.state }}<br />
+        State: {{ comment.state.value }}<br />
 
         <p>
             {{ comment.text }}
@@ -171,11 +170,12 @@ Then tell the router to use it as the default URI when generating URLs outside o
 
     --- i/config/packages/routing.yaml
     +++ w/config/packages/routing.yaml
-    @@ -3,3 +3,3 @@ framework:
-             # Configure how to generate URLs in non-HTTP contexts, such as CLI commands.
-             # See https://symfony.com/doc/current/routing.html#generating-urls-in-commands
-    -        default_uri: '%env(DEFAULT_URI)%'
-    +        default_uri: '%env(default:default_base_url:SYMFONY_DEFAULT_ROUTE_URL)%'
+    @@ -2,4 +2,4 @@
+     router:
+         # Configure how to generate URLs in non-HTTP contexts, such as CLI commands.
+         # See https://symfony.com/doc/current/routing.html#generating-urls-in-commands
+    -    default_uri: '%env(DEFAULT_URI)%'
+    +    default_uri: '%env(default:default_base_url:SYMFONY_DEFAULT_ROUTE_URL)%'
 
 The ``SYMFONY_DEFAULT_ROUTE_URL`` environment variable is automatically set locally when using the ``symfony`` CLI and determined based on the configuration on Upsun.
 
@@ -191,13 +191,13 @@ The ``review_comment`` route does not exist yet, let's create an admin controlle
 
     use App\Entity\Comment;
     use App\Message\CommentMessage;
+    use App\Workflow\CommentWorkflow;
     use Doctrine\ORM\EntityManagerInterface;
     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
     use Symfony\Component\HttpFoundation\Request;
     use Symfony\Component\HttpFoundation\Response;
     use Symfony\Component\Messenger\MessageBusInterface;
     use Symfony\Component\Routing\Attribute\Route;
-    use Symfony\Component\Workflow\WorkflowInterface;
     use Twig\Environment;
 
     class AdminController extends AbstractController
@@ -210,19 +210,19 @@ The ``review_comment`` route does not exist yet, let's create an admin controlle
         }
 
         #[Route('/admin/comment/review/{id}', name: 'review_comment')]
-        public function reviewComment(Request $request, Comment $comment, WorkflowInterface $commentStateMachine): Response
+        public function reviewComment(Request $request, Comment $comment, CommentWorkflow $commentWorkflow): Response
         {
             $accepted = !$request->query->get('reject');
 
-            if ($commentStateMachine->can($comment, 'publish')) {
-                $transition = $accepted ? 'publish' : 'reject';
-            } elseif ($commentStateMachine->can($comment, 'publish_ham')) {
-                $transition = $accepted ? 'publish_ham' : 'reject_ham';
+            if ($commentWorkflow->can($comment, CommentWorkflow::PUBLISH)) {
+                $transition = $accepted ? CommentWorkflow::PUBLISH : CommentWorkflow::REJECT;
+            } elseif ($commentWorkflow->can($comment, CommentWorkflow::PUBLISH_HAM)) {
+                $transition = $accepted ? CommentWorkflow::PUBLISH_HAM : CommentWorkflow::REJECT_HAM;
             } else {
                 return new Response('Comment already reviewed or not in the right state.');
             }
 
-            $commentStateMachine->apply($comment, $transition);
+            $commentWorkflow->apply($comment, $transition);
             $this->entityManager->flush();
 
             if ($accepted) {
@@ -255,7 +255,7 @@ When the review is done, a short template thanks the admin for their hard work:
         <h2>Comment reviewed, thank you!</h2>
 
         <p>Applied transition: <strong>{{ transition }}</strong></p>
-        <p>New state: <strong>{{ comment.state }}</strong></p>
+        <p>New state: <strong>{{ comment.state.value }}</strong></p>
     {% endblock %}
 
 Using a Mail Catcher
@@ -335,18 +335,17 @@ The bus is already sending the email asynchronously as per the default Messenger
 
 .. code-block:: yaml
     :caption: config/packages/messenger.yaml
-    :emphasize-lines: 4
+    :emphasize-lines: 3
     :class: ignore
 
-    framework:
-        messenger:
-            routing:
-                Symfony\Component\Mailer\Messenger\SendEmailMessage: async
-                Symfony\Component\Notifier\Message\ChatMessage: async
-                Symfony\Component\Notifier\Message\SmsMessage: async
+    messenger:
+        routing:
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            Symfony\Component\Notifier\Message\ChatMessage: async
+            Symfony\Component\Notifier\Message\SmsMessage: async
 
-                # Route your messages to the transports
-                App\Message\CommentMessage: async
+            # Route your messages to the transports
+            App\Message\CommentMessage: async
 
 Even if we are using the same transport for comment messages and email messages, it does not have to be the case. You could decide to use another transport to manage different message priorities for instance. Using different transports also gives you the opportunity to have different worker machines handling different kinds of messages. It is flexible and up to you.
 

@@ -173,7 +173,7 @@ Even if form fields are configured based on their model counterpart, you can cus
                  ->add('text')
     -            ->add('email')
     -            ->add('createdAt', null, [
-    -                'widget' => 'single_text',
+    -                'widget' => 'single_text'
     +            ->add('email', EmailType::class)
     +            ->add('photo', FileType::class, [
     +                'required' => false,
@@ -189,7 +189,7 @@ Even if form fields are configured based on their model counterpart, you can cus
     -            ])
     -        ;
     +            ->add('submit', SubmitType::class)
-    +       ;
+    +        ;
          }
 
          public function configureOptions(OptionsResolver $resolver): void

@@ -146,7 +146,7 @@ To allow users to switch from the default ``en`` locale to another one, let's ad
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -34,6 +34,16 @@
+    @@ -36,6 +36,16 @@
                                          Admin
                                      </a>
                                  </li>
@@ -177,7 +177,7 @@ Update the template to display the current locale name instead of the hard-coded
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -206,7 +206,7 @@ Depending on the locale, the locale name is not always capitalized. To capitaliz
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -37,7 +37,7 @@
+    @@ -39,7 +39,7 @@
      <li class="nav-item dropdown">
          <a class="nav-link dropdown-toggle" href="#" id="dropdown-language" role="button"
              data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
@@ -238,7 +238,7 @@ Translating every single sentence on a large website can be tedious, but fortuna
 
     --- i/templates/base.html.twig
     +++ w/templates/base.html.twig
-    @@ -20,7 +20,7 @@
+    @@ -22,7 +22,7 @@
                  <nav class="navbar navbar-expand-xl navbar-light bg-light">
                      <div class="container mt-4 mb-3">
                          <a class="navbar-brand me-4 pr-2" href="{{ path('homepage') }}">
@@ -268,18 +268,7 @@ Translating every single sentence on a large website can be tedious, but fortuna
                              </div>
                          </div>
 
-The ``trans`` Twig filter looks for a translation of the given input to the current locale. If not found, it falls back to the *default locale* as configured in ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :class: ignore
-    :emphasize-lines: 2
-
-    framework:
-        default_locale: en
-        translator:
-            default_path: '%kernel.project_dir%/translations'
-            fallbacks:
-                - en
+The ``trans`` Twig filter looks for a translation of the given input to the current locale. If not found, it falls back to the *default locale*, ``en`` unless you change the ``default_locale`` setting of the ``framework`` configuration.
 
 Notice that the web debug toolbar translation "tab" has turned red:
 
@@ -300,7 +289,15 @@ Click on the "tab" to list all messages for which Symfony did not find a transla
 Providing Translations
 ----------------------
 
-As you might have seen in ``config/packages/translation.yaml``, translations are stored under a ``translations/`` root directory, which has been created automatically for us.
+Translations are stored under a ``translations/`` root directory, which has been created automatically for us, as configured in ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Instead of creating the translation files by hand, use the ``translation:extract`` command:
 
