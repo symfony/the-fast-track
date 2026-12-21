@@ -68,7 +68,7 @@ Om de HTTP-cachestrategie te testen, schakel je Symfony's HTTP-reverse proxy in,
     +            enabled: true
     +            cache_status: 'Symfony'
 
-Naast het feit dat het een volwaardige HTTP-reverse proxy is, voegt Symfony's HTTP-reverse proxy (via de ``HttpCache`` class) wat fijne debuginfo toe, zoals HTTP-headers. Dat helpt enorm bij het valideren van de cache-headers die we hebben ingesteld.
+Naast het feit dat het een volwaardige HTTP-reverse proxy is, voegt Symfony's HTTP-reverse proxy (via de ``HttpCache`` class) wat fijne debuginfo toe, zoals HTTP-headers. Dat helpt enorm bij het valideren van de cache-headers die we hebben ingesteld. De ``cache_status``-optie schakelt ook de standaard ``Cache-Status``-header in, die aangeeft hoe een cache de request heeft afgehandeld; reverse proxies en CDN's gebruiken dezelfde header.
 
 Bekijk het op de homepage:
 
@@ -94,9 +94,9 @@ Bekijk het op de homepage:
     x-symfony-cache: GET /: miss, store
     content-length: 50978
 
-Bij de allereerste request vertelt de cacheserver je dat het een ``miss`` was en het een ``store`` heeft uitgevoerd om de response te cachen. Controleer de ``cache-control``-header om de geconfigureerde cachingstrategie te zien.
+Bij de allereerste request vertelt de cacheserver je dat de request naar de applicatie is doorgestuurd vanwege een ``miss`` in de cache en dat de response is opgeslagen (``stored``); de ``x-symfony-cache``-debugheader zegt hetzelfde. Controleer de ``cache-control``-header om de geconfigureerde cachingstrategie te zien.
 
-Voor daaropvolgende requests is de response gecachet (de ``age`` is ook bijgewerkt):
+Voor daaropvolgende requests komt de response uit de cache: het is een ``hit``, nog 3457 seconden vers (de ``age`` is ook bijgewerkt):
 
 .. code-block:: text
     :class: ignore

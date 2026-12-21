@@ -69,7 +69,7 @@ We schrijven een eerste test voor wanneer het model niet bereikbaar is:
          }
      }
 
-De ``InMemoryPlatform`` class implementeert de platform-interface zonder een externe API aan te roepen. Op basis van een callable kan het elk gedrag simuleren, inclusief fouten. We omhullen het in een echte ``Agent`` zodat de ``SpamChecker``-logica echt getest wordt.
+De ``MockPlatformFactory`` class maakt een platform aan dat nooit een externe API aanroept: het retourneert het opgegeven antwoord of kan, op basis van een callable, elk gedrag simuleren, inclusief fouten. We omhullen het in een echte ``Agent`` zodat de ``SpamChecker``-logica echt getest wordt.
 
 Wanneer het model down is, moeten reacties bij een menselijke moderator terechtkomen: de verwachte score is ``1``.
 

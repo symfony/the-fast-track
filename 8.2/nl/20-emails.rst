@@ -79,7 +79,7 @@ Laten we de automatische validatie logica vervangen in de message handler:
 
 De ``MailerInterface`` is het belangrijkste toegangspunt en maakt het mogelijk om e-mailberichten te versturen, middels de ``send()`` functie.
 
-Om een e-mail te versturen, hebben we een afzender nodig (de ``From`` / ``Sender`` header). In plaats van dit expliciet in te stellen op de e-mail instantie, definieer je het globaal:
+Om een e-mail te versturen, hebben we een afzender nodig (de ``From`` header). In plaats van dit expliciet in te stellen op elke e-mail, definieer je het globaal:
 
 .. code-block:: diff
     :caption: patch_file

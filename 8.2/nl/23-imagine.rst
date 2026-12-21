@@ -46,7 +46,7 @@ Laten we een nieuwe ``ready`` state en een ``optimize`` transitie toevoegen:
 .. index::
     single: Command;workflow:dump
 
-Genereer een visuele weergave van de nieuwe workflowconfiguratie om te valideren dat deze beschrijft wat we willen:
+Genereer een visuele weergave van de nieuwe workflowdefinitie om te valideren dat deze beschrijft wat we willen:
 
 .. code-block:: terminal
     :class: ignore
