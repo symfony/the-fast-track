@@ -46,7 +46,7 @@ Dodajmy zatem nowy stan: ``ready`` oraz przejście: ``optimize``:
 .. index::
     single: Command;workflow:dump
 
-Wygeneruj wizualną reprezentację nowego przepływu pracy, aby sprawdzić, czy opisuje ona to, czego chcemy:
+Wygeneruj wizualną reprezentację nowej definicji przepływu pracy, aby sprawdzić, czy opisuje ona to, czego chcemy:
 
 .. code-block:: terminal
     :class: ignore

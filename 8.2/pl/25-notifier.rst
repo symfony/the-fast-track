@@ -171,7 +171,7 @@ Zamiast wysyłania wiadomości e-mail poprzez ``MailerInterface`` w celu powiado
                  if ($comment->getPhotoFilename()) {
                      $this->imageOptimizer->resize($this->photoDir.'/'.$comment->getPhotoFilename());
 
-Metoda ``getAdminRecipients()`` zwraca adresy kont administracyjnych zgodnie z konfiguracją komponentu Notifier; zaktualizuj ją teraz, aby dodać własny adres e-mail:
+Usługa ``AdminRecipientsProviderInterface`` zwraca adresy kont administracyjnych zgodnie z konfiguracją komponentu Notifier; zaktualizuj ją teraz, aby dodać własny adres e-mail:
 
 .. code-block:: diff
     :caption: patch_file

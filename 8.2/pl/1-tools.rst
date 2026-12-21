@@ -59,7 +59,7 @@ PHP
 
 Będziemy używać Dockera dla usług, lecz PHP lubię mieć zainstalowany na lokalnym komputerze dla wydajności, stabilności i prostoty. Nazywaj mnie staromodnym, jeśli chcesz, ale połączenie lokalnego PHP i Dockera jest dla mnie idealne.
 
-Użyj PHP 8.5 i sprawdź, czy następujące rozszerzenia PHP są zainstalowane. Jeżeli nie, zainstaluj je teraz: ``intl``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``, ``openssl``, ``sodium``, ``iconv``. Opcjonalnie możesz zainstalować również  ``redis``, ``curl`` i ``zip``.
+Użyj PHP 8.6 i sprawdź, czy następujące rozszerzenia PHP są zainstalowane. Jeżeli nie, zainstaluj je teraz: ``intl``, ``mbstring``, ``pdo_pgsql``, ``xsl``, ``amqp``, ``gd``, ``openssl``, ``sodium``, ``iconv``. Opcjonalnie możesz zainstalować również  ``redis``, ``curl`` i ``zip``.
 
 Możesz sprawdzić aktualnie włączone rozszerzenia poprzez ``php -m``.
 
