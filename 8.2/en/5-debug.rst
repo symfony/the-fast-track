@@ -126,6 +126,18 @@ In the development environment, when an exception is thrown, Symfony displays a 
 
 Linked files are not limited to exceptions. For instance, the controller in the web debug toolbar becomes clickable after configuring the IDE.
 
+Your IDE can also help with the configuration files. Each file under ``config/packages/`` starts with a comment that points to ``config/schema.json``, a JSON schema that Symfony generates from all the installed packages:
+
+.. code-block:: yaml
+    :caption: config/packages/framework.yaml
+    :class: ignore
+
+    # yaml-language-server: $schema=../schema.json
+    framework:
+        # ...
+
+With the YAML extension installed, Visual Studio Code reads this schema to autocomplete option names, show their documentation, and flag invalid values.
+
 Debugging Production
 --------------------
 
