@@ -268,15 +268,7 @@
                              </div>
                          </div>
 
-Twig-фильтр ``trans`` ищет перевод значения в текущей локализации. Если перевода нет, то возвращается значение из *локали по умолчанию*, указанной в файле ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+Twig-фильтр ``trans`` ищет перевод значения в текущей локализации. Если перевода нет, то возвращается значение из *локали по умолчанию*: ``en``, если вы не измените параметр ``default_locale`` в конфигурации ``framework``.
 
 Обратите внимание, что вкладка с переводами на панели отладки стала красной:
 
@@ -297,7 +289,15 @@ Twig-фильтр ``trans`` ищет перевод значения в теку
 Добавление переводов
 ---------------------------------------
 
-Возможно, вы уже заметили в файле ``config/packages/translation.yaml``, что переводы хранятся в  корневой директории ``translations/``, которая была автоматически создана при инициализации проекта.
+Переводы хранятся в корневой директории ``translations/``, которая была автоматически создана при инициализации проекта, как указано в файле ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Чтобы не создавать файлы перевода вручную, воспользуйтесь командой ``translation:extract``:
 

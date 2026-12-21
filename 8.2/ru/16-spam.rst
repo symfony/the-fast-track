@@ -35,27 +35,43 @@ Symfony AI поддерживает множество поставщиков м
 
     Symfony AI — это молодой набор компонентов, всё ещё экспериментальный: его API могут меняться быстрее, чем остальная часть Symfony.
 
-Рецепт моста OpenAI уже настроил платформу за нас; он ссылается на переменную окружения ``OPENAI_API_KEY`` (и добавил для неё пустое значение по умолчанию в ``.env``):
+Рецепт бандла создал ``config/packages/ai.yaml``, а рецепт моста OpenAI уже настроил в нём платформу за нас; он ссылается на переменную окружения ``OPENAI_API_KEY`` (и добавил для неё пустое значение по умолчанию в ``.env``):
 
 .. code-block:: yaml
-    :caption: config/packages/ai_open_ai_platform.yaml
+    :caption: config/packages/ai.yaml
     :class: ignore
 
     ai:
+        # see https://symfony.com/doc/current/ai/components/platform.html
         platform:
             openai:
                 api_key: '%env(OPENAI_API_KEY)%'
 
+        # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+        agent:
+
+        # see https://symfony.com/doc/current/ai/components/store.html
+        store:
+
 Настройте поверх неё *агента* по умолчанию:
 
-.. code-block:: yaml
-    :caption: config/packages/ai.yaml
+.. code-block:: diff
+    :caption: patch_file
 
-    ai:
-        agent:
-            default:
-                platform: 'ai.platform.openai'
-                model: 'gpt-5-mini'
+    --- i/config/packages/ai.yaml
+    +++ w/config/packages/ai.yaml
+    @@ -6,6 +6,9 @@ ai:
+
+         # see https://symfony.com/doc/current/ai/bundles/ai-bundle.html
+         agent:
+    +        default:
+    +            platform: 'ai.platform.openai'
+    +            model: 'gpt-6-luna'
+
+         # see https://symfony.com/doc/current/ai/components/store.html
+         store:
+
+Определение того, является ли комментарий спамом, — простая задача классификации: нет необходимости в самой мощной (и самой дорогой) модели. ``gpt-6-luna`` — самая эффективная модель OpenAI для таких узконаправленных задач с большим объёмом запросов.
 
 Использование переменных окружения
 ----------------------------------
@@ -271,20 +287,13 @@ Symfony AI поддерживает множество поставщиков м
 .. code-block:: yaml
     :caption: config/packages/rate_limiter.yaml
 
-    framework:
-        rate_limiter:
-            comment_submission:
-                policy: 'fixed_window'
-                limit: 5
-                interval: '1 hour'
+    rate_limiter:
+        comment_submission:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '1 hour'
 
-    when@test:
-        framework:
-            rate_limiter:
-                comment_submission:
-                    limit: 1000
-
-Автоматические тесты по понятным причинам отправляют много комментариев за короткое время, поэтому для окружения ``test`` лимит увеличен.
+Автоматические тесты тоже отправляют комментарии, но им не нужен более высокий лимит: Symfony сбрасывает ограничители после каждого теста.
 
 Примените ограничитель к отправке комментариев с помощью атрибута ``#[RateLimit]``; по умолчанию он идентифицирует клиентов по их IP-адресу:
 
@@ -314,6 +323,45 @@ Symfony AI поддерживает множество поставщиков м
 
 При достижении лимита Symfony автоматически возвращает ответ ``429 Too Many Requests`` с HTTP-заголовком ``Retry-After``, сообщающим клиенту, когда можно повторить попытку.
 
+Для API это нормально, но человек, отправляющий форму, заслуживает более дружелюбного сообщения. Контроллер может обработать такой отказ: добавьте nullable-аргумент с типом исключения этого атрибута, и Symfony передаст отказ контроллеру вместо того, чтобы вернуть ответ с ошибкой:
+
+.. code-block:: diff
+    :caption: patch_file
+
+    --- i/src/Controller/ConferenceController.php
+    +++ w/src/Controller/ConferenceController.php
+    @@ -11,10 +11,12 @@ use App\SpamChecker;
+     use Doctrine\ORM\EntityManagerInterface;
+     use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+     use Symfony\Component\DependencyInjection\Attribute\Autowire;
+    +use Symfony\Component\Form\FormError;
+     use Symfony\Component\HttpFoundation\Request;
+     use Symfony\Component\HttpFoundation\Response;
+     use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+     use Symfony\Component\HttpKernel\Attribute\RateLimit;
+    +use Symfony\Component\RateLimiter\Exception\RateLimitExceededException;
+     use Symfony\Component\Routing\Attribute\Route;
+
+     final class ConferenceController extends AbstractController
+    @@ -41,11 +43,14 @@ final class ConferenceController extends AbstractController
+             SpamChecker $spamChecker,
+             #[Autowire('%photo_dir%')] string $photoDir,
+             #[MapQueryParameter(options: ['min_range' => 0])] int $offset = 0,
+    +        ?RateLimitExceededException $rateLimitExceeded = null,
+         ): Response {
+             $comment = new Comment();
+             $form = $this->createForm(CommentType::class, $comment);
+             $form->handleRequest($request);
+    -        if ($form->isSubmitted() && $form->isValid()) {
+    +        if ($rateLimitExceeded) {
+    +            $form->addError(new FormError('You have posted too many comments. Please try again later.'));
+    +        } elseif ($form->isSubmitted() && $form->isValid()) {
+                 $comment->setConference($conference);
+                 if ($photo = $form['photo']->getData()) {
+                     $filename = bin2hex(random_bytes(6)).'.'.$photo->guessExtension();
+
+Поскольку контроллер выполняется в любом случае, он должен проверять этот аргумент: здесь он выводит ошибку в форме вместо того, чтобы обрабатывать отправку.
+
 Этот же компонент защищает форму входа администратора от атак перебором; включение *троттлинга входа* на файрволе занимает одну строку:
 
 .. code-block:: diff
@@ -321,10 +369,10 @@ Symfony AI поддерживает множество поставщиков м
 
     --- i/config/packages/security.yaml
     +++ w/config/packages/security.yaml
-    @@ -19,6 +19,7 @@ security:
-             main:
+    @@ -21,6 +21,7 @@ security:
                  lazy: true
                  provider: app_user_provider
+                 user_checker_on_refresh: true
     +            login_throttling: ~
                  form_login:
                      login_path: app_login

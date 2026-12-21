@@ -62,7 +62,7 @@ Blackfire состоит из нескольких частей:
     +# use php_blackfire.dll on Windows
     +extension=blackfire.so
 
-Перезапустите веб-сервер, чтобы PHP cмог загрузить Blackfire:
+Перезапустите веб-сервер, чтобы PHP смог загрузить Blackfire:
 
 .. code-block:: terminal
     :class: ignore
