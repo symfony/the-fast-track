@@ -68,7 +68,7 @@ Per testare la strategia di cache HTTP, occorre abilitare il reverse proxy HTTP 
     +            enabled: true
     +            cache_status: 'Symfony'
 
-Oltre a essere un vero e proprio reverse proxy HTTP, il reverse proxy HTTP di Symfony (tramite la libreria ``HttpCache``) aggiunge alcune informazioni di debug negli header HTTP. Questo aiuta durante la validazione degli header per la cache che abbiamo impostato. L'opzione ``cache_status`` abilita anche l'header standard ``Cache-Status``, che indica come una cache ha gestito la richiesta; i reverse proxy e le CDN usano lo stesso header.
+Oltre a essere un vero e proprio reverse proxy HTTP, il reverse proxy HTTP di Symfony (tramite la classe ``HttpCache``) aggiunge alcune informazioni di debug negli header HTTP. Questo aiuta durante la validazione degli header per la cache che abbiamo impostato. L'opzione ``cache_status`` abilita anche l'header standard ``Cache-Status``, che indica come una cache ha gestito la richiesta; i reverse proxy e le CDN usano lo stesso header.
 
 Controlliamo l'homepage:
 

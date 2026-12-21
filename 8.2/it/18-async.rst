@@ -215,7 +215,7 @@ Per i test dei controller, simulare la validazione:
              $this->assertSelectorExists('div:contains("There are 2 comments")');
          }
 
-In un test PHPUnit, è possibile ottenere qualsiasi servizio dal container tramite ``self::$container->get()``; oltretutto offre anche accesso ai servizi non pubblici.
+In un test PHPUnit, è possibile ottenere qualsiasi servizio dal container tramite ``self::getContainer()->get()``; oltretutto offre anche accesso ai servizi non pubblici.
 
 Comprendere Messenger
 ---------------------
@@ -500,7 +500,7 @@ Per fermare il consumer premere ``Ctrl+C``.
 Esecuzione in background dei worker
 -----------------------------------
 
-Invece di eseguire il consumer ogni volta che si pubblica un commento per poi fermarlo subito dopo, vogliamo che sia sempre in esecuzione senza avere troppe finestre del terminale o schede del aperte.
+Invece di eseguire il consumer ogni volta che si pubblica un commento per poi fermarlo subito dopo, vogliamo che sia sempre in esecuzione senza avere troppe finestre del terminale o schede del browser aperte.
 
 La CLI di Symfony può gestire questi processi in background, chiamati *worker*, insieme al server web locale. Vengono dichiarati nel file ``.symfony.local.yaml`` nella radice del progetto, che contiene già un worker per la coda ``async``; decommentarlo:
 
