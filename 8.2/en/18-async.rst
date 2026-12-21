@@ -452,7 +452,19 @@ A test can also process the queued messages by calling ``consumeQueuedMessages('
 Consuming Messages
 ------------------
 
-If you try to submit a new comment, the spam checker won't be called anymore. Add an ``error_log()`` call in the ``getSpamScore()`` method to confirm. Instead, a message is waiting in the queue, ready to be consumed by some processes.
+If you try to submit a new comment, the spam checker won't be called anymore. Instead, a message is waiting in the queue, ready to be consumed by some processes.
+
+.. index::
+    single: Command;messenger:show
+
+List the pending messages of the ``async`` transport to confirm:
+
+.. code-block:: terminal
+    :class: ignore
+
+    $ symfony console messenger:show async
+
+Pass the ID of a message as a second argument to see its details.
 
 .. index::
     single: Command;messenger:consume
