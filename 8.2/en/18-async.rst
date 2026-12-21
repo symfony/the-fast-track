@@ -343,12 +343,12 @@ By default, handlers are called synchronously. To go async, you need to explicit
 
     --- i/config/packages/messenger.yaml
     +++ w/config/packages/messenger.yaml
-    @@ -26,4 +26,4 @@ framework:
-                 Symfony\Component\Notifier\Message\SmsMessage: async
+    @@ -16,4 +16,4 @@ messenger:
+             Symfony\Component\Notifier\Message\SmsMessage: async
 
-                 # Route your messages to the transports
-    -            # 'App\Message\YourMessage': async
-    +            App\Message\CommentMessage: async
+             # Route your messages to the transports
+    -        # 'App\Message\YourMessage': async
+    +        App\Message\CommentMessage: async
 
 The configuration tells the bus to send instances of ``App\Message\CommentMessage`` to the ``async`` queue, which is defined by a DSN (``MESSENGER_TRANSPORT_DSN``), which points to Doctrine as configured in ``.env``. In plain English, we are using PostgreSQL as a queue for our messages.
 
@@ -457,31 +457,25 @@ Messenger has a retry mechanism for when an exception occurs while handling a me
 
 .. code-block:: yaml
     :caption: config/packages/messenger.yaml
-    :emphasize-lines: 3,12-15
+    :emphasize-lines: 2,7-9
     :class: ignore
 
-    framework:
-        messenger:
-            failure_transport: failed
+    messenger:
+        failure_transport: failed
 
-            transports:
-                # https://symfony.com/doc/current/messenger.html#transport-configuration
-                async:
-                    dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                    options:
-                        use_notify: true
-                        check_delayed_interval: 1000
-                    retry_strategy:
-                        max_retries: 3
-                        multiplier: 2
-                failed: 'doctrine://default?queue_name=failed'
-                # sync: 'sync://'
+        transports:
+            # https://symfony.com/doc/current/messenger.html#transport-configuration
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            failed:
+                dsn: 'doctrine://default?queue_name=failed'
+                sign: true
+            # sync: 'sync://'
 
 .. index::
     single: Command;messenger:failed:show
     single: Command;messenger:failed:retry
 
-If a problem occurs while handling a message, the consumer will retry 3 times before giving up. But instead of discarding the message, it will store it permanently in the ``failed`` queue, which uses another database table.
+If a problem occurs while handling a message, the consumer will retry 3 times (the default retry strategy) before giving up. But instead of discarding the message, it will store it permanently in the ``failed`` queue. The ``sign`` option makes Messenger sign these messages, so a message that was tampered with while waiting in the database is rejected.
 
 Inspect failed messages and retry them via the following commands:
 

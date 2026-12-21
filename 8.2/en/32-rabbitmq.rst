@@ -16,15 +16,15 @@ To use RabbitMQ instead of PostgreSQL as a message broker:
 
     --- i/config/packages/messenger.yaml
     +++ w/config/packages/messenger.yaml
-    @@ -5,7 +5,7 @@ framework:
-             transports:
-                 # https://symfony.com/doc/current/messenger.html#transport-configuration
-                 async:
-    -                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-    +                dsn: '%env(RABBITMQ_URL)%'
-                     retry_strategy:
-                         max_retries: 3
-                         multiplier: 2
+    @@ -4,7 +4,7 @@ messenger:
+
+         transports:
+             # https://symfony.com/doc/current/messenger.html#transport-configuration
+    -        async: '%env(MESSENGER_TRANSPORT_DSN)%'
+    +        async: '%env(RABBITMQ_URL)%'
+             failed:
+                 dsn: 'doctrine://default?queue_name=failed'
+                 sign: true
 
 We also need to add RabbitMQ support for Messenger:
 

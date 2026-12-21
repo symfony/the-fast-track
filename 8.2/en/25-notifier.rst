@@ -507,18 +507,17 @@ Notifications are sent asynchronously by default, like emails:
 
 .. code-block:: yaml
     :caption: config/packages/messenger.yaml
-    :emphasize-lines: 5,6
+    :emphasize-lines: 4,5
     :class: ignore
 
-    framework:
-        messenger:
-            routing:
-                Symfony\Component\Mailer\Messenger\SendEmailMessage: async
-                Symfony\Component\Notifier\Message\ChatMessage: async
-                Symfony\Component\Notifier\Message\SmsMessage: async
+    messenger:
+        routing:
+            Symfony\Component\Mailer\Messenger\SendEmailMessage: async
+            Symfony\Component\Notifier\Message\ChatMessage: async
+            Symfony\Component\Notifier\Message\SmsMessage: async
 
-                # Route your messages to the transports
-                App\Message\CommentMessage: async
+            # Route your messages to the transports
+            App\Message\CommentMessage: async
 
 If we were to disable asynchronous messages, we would have a slight issue. For each comment, we receive an email and a Slack message. If the Slack message errors (wrong channel id, wrong token, ...), the messenger message will be retried three times before being discarded. But as the email is sent first, we will receive 3 emails and no Slack messages.
 
