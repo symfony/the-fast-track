@@ -268,15 +268,7 @@ Tłumaczenie każdego zdania na dużej stronie internetowej może być żmudne, 
                              </div>
                          </div>
 
-Filtr ``trans`` biblioteki Twig wyszukuje tłumaczenie podanego tekstu na bieżącą lokalizację. Jeśli nie zostanie znalezione, powróci do wartości z *domyślnej lokalizacji* skonfigurowanej w ``config/packages/translation.yaml``:
-
-.. code-block:: yaml
-    :caption: config/packages/translation.yaml
-    :class: ignore
-
-    translation:
-        default_path: '%kernel.project_dir%/translations'
-        providers:
+Filtr ``trans`` biblioteki Twig wyszukuje tłumaczenie podanego tekstu na bieżącą lokalizację. Jeśli nie zostanie znalezione, powróci do wartości z *domyślnej lokalizacji*, czyli ``en``, chyba że zmienisz ustawienie ``default_locale`` w konfiguracji ``framework``.
 
 Zauważ, że na pasku narzędzi do debugowania zakładka tłumaczeń zmieniła kolor na czerwony:
 
@@ -297,7 +289,15 @@ Kliknij na zakładkę, aby wyświetlić listę wszystkich wiadomości, dla któr
 Dostarczanie tłumaczeń
 ------------------------
 
-Jak można było zauważyć w ``config/packages/translation.yaml``, tłumaczenia są przechowywane w katalogu ``translations/``,  który został utworzony automatycznie.
+Tłumaczenia są przechowywane w katalogu ``translations/``, który został utworzony automatycznie, zgodnie z konfiguracją w ``config/packages/translation.yaml``:
+
+.. code-block:: yaml
+    :caption: config/packages/translation.yaml
+    :class: ignore
+
+    translation:
+        default_path: '%kernel.project_dir%/translations'
+        providers:
 
 Zamiast tworzyć pliki tłumaczeń ręcznie, użyj polecenia ``translation:extract``:
 
